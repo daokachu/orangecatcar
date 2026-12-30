@@ -40,6 +40,14 @@
     border-radius:999px;padding:8px 13px;font-size:13px;font-weight:800;
     display:inline-flex;align-items:center;min-height:36px;
   }
+  #endBtn{
+    position:absolute;right:12px;z-index:9;display:none;
+    bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:rgba(255,247,234,.94);color:#b45309;border:2px solid #b45309;
+    border-radius:999px;padding:9px 15px;font-size:14px;font-weight:900;
+    min-height:44px;cursor:pointer;font-family:inherit;
+    box-shadow:0 2px 8px rgba(0,0,0,.25);
+  }
   #destArrow{
     position:absolute;top:74px;left:50%;transform:translateX(-50%);z-index:5;
     background:rgba(255,247,234,.94);border:2px solid #6b3a17;color:#6b3a17;
@@ -229,23 +237,16 @@
   }
   .soundBtn[aria-pressed="true"]{background:#e8762c;border-color:#e8762c;color:#fff}
   #playSoundBar{
-    position:absolute;left:10px;z-index:9;display:none;gap:6px;flex-wrap:wrap;
-    max-width:calc(100% - 20px);
+    position:absolute;left:10px;z-index:9;display:none;gap:6px;
+    flex-direction:column;align-items:flex-start;
     bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   }
   #playSoundBar .soundBtn{
-    flex:none;min-height:40px;padding:7px 10px;font-size:13px;
+    flex:none;min-width:112px;min-height:40px;padding:7px 12px;font-size:13px;text-align:left;
     background:rgba(255,247,234,.92);box-shadow:0 2px 8px rgba(0,0,0,.3);
   }
   #playSoundBar .soundBtn[aria-pressed="true"]{background:rgba(232,118,44,.95);color:#fff}
-  /* Public play counter: small text, bottom-right corner (like the other plugins) */
-  #playCountBar{
-    position:absolute;right:10px;z-index:9;pointer-events:none;
-    bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    background:rgba(43,26,16,.82);color:#ffe9c4;border-radius:999px;
-    padding:5px 11px;font-size:11.5px;font-weight:700;line-height:1.4;
-    box-shadow:0 2px 8px rgba(0,0,0,.3);white-space:nowrap;
-  }
+  /* 全站累積遊戲次數只顯示在第二頁成績表頁尾，第一頁／遊戲中不重複 */
   /* Game controls: floating circular joystick — hold to accelerate, drag left/right to steer */
   #controls{
     position:absolute;left:0;right:0;top:104px;bottom:0;z-index:8;display:none;
@@ -333,6 +334,7 @@
   </div>
 
   <div id="destArrow"><span id="arrowIcon">⬆</span><span id="arrowText">終點</span></div>
+  <button id="endBtn" type="button">提前結束</button>
   <div id="toast" role="status"></div>
 
   <div id="tileWarn">
@@ -389,7 +391,7 @@
 
     <div class="footRow">
       <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612301627<br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
+      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612301717<br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span></div>
     </div>
   </section>
 
@@ -400,7 +402,7 @@
     <button class="pickCtl" id="pickCancel" type="button">取消</button>
   </div>
 
-  <div id="controls" aria-label="圓形轉盤：拇指按住自動加速，左右拖動轉向，放開減速">
+  <div id="controls" aria-label="圓形轉盤：拇指按住才加速，左右拖動轉向，放開減速到停">
     <div id="joyBase" aria-hidden="true">
       <span class="joySide left">◀</span>
       <span class="joySide right">▶</span>
@@ -413,8 +415,6 @@
     <button type="button" class="soundBtn" data-sound="sfx" aria-pressed="true">引擎聲：開</button>
     <button type="button" class="soundBtn" data-sound="bean" aria-pressed="true">壓豆音：開</button>
   </div>
-
-  <div id="playCountBar" aria-label="全站累積遊戲次數"><span class="playCountText">全站累積遊戲次數：待確認</span></div>
 
   <div id="result">
     <div id="resultCard">
@@ -433,7 +433,7 @@
       <button class="bigBtn" id="changeBtn" type="button">改起點／送達點清單</button>
       <div class="footRow">
         <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612301627<br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
+        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612301717<br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
       </div>
     </div>
   </div>
@@ -442,7 +442,7 @@
 <script>
 (function(){
 "use strict";
-var VERSION="202612301627";
+var VERSION="202612301717";
 /* 全站累積遊戲次數（比照其他外掛）：開頁只讀 ?action=get，
    完整玩完一趟（跑到成績表）才 ?action=inc +1，回應格式 {count:N}。
    計數專案「橘貓逗尬車計數」（tivan 帳號）已部署，讀不到時顯示「待確認」，不假裝有數字。 */
@@ -625,6 +625,46 @@ function draw(){
     ctx.strokeStyle="rgba(255,247,234,.9)";ctx.lineWidth=2.4;ctx.setLineDash([10,9]);
     ctx.stroke();ctx.setLineDash([]);
   }
+  // direction arrows every 500 m along the suggested route, pointing the
+  // way to drive toward the next delivery stop, so the player can tell at a
+  // glance they are not going backwards. Small, and nudged sideways (then
+  // along the route) whenever the on-route spot would overlap a coffee
+  // bean, so arrow and bean never sit on top of each other. Beans count
+  // whether already crushed or not, so an arrow never jumps mid-run when
+  // its neighbouring bean is collected.
+  if(route&&routeState==="ok"){
+    var arrowSize=(mode==="setup")?14:22;
+    var beanPx=[];
+    for(var bi=0;bi<beans.length;bi++)beanPx.push(P(beans[bi]));
+    // candidate nudges in px, [sideways, along-route], nearest first
+    var nudges=[[0,0],[30,0],[-30,0],[30,26],[-30,26],[30,-26],[-30,-26],
+                [0,34],[0,-34],[44,0],[-44,0]];
+    var clearDist=25; // arrow half-extent + bean radius + a little margin
+    for(var as=500;as<route.total-80;as+=500){
+      var ap0=pointAt(as),ap=P(ap0);
+      if(Math.abs(ap.x)>rad||Math.abs(ap.y)>rad)continue;
+      if(beanPx.length){
+        var dirX=Math.sin(ap0.heading),dirY=-Math.cos(ap0.heading);
+        var sideX=Math.cos(ap0.heading),sideY=Math.sin(ap0.heading);
+        var best=ap,bestClear=-1;
+        for(var ni=0;ni<nudges.length;ni++){
+          var candX=ap.x+sideX*nudges[ni][0]+dirX*nudges[ni][1];
+          var candY=ap.y+sideY*nudges[ni][0]+dirY*nudges[ni][1];
+          var minD=1e9;
+          for(var bj=0;bj<beanPx.length;bj++){
+            var ddx=beanPx[bj].x-candX,ddy=beanPx[bj].y-candY;
+            if(Math.abs(ddx)>90||Math.abs(ddy)>90)continue;
+            var dd=Math.hypot(ddx,ddy);
+            if(dd<minD)minD=dd;
+          }
+          if(minD>=clearDist){best={x:candX,y:candY};break;}
+          if(minD>bestClear){bestClear=minD;best={x:candX,y:candY};}
+        }
+        ap=best;
+      }
+      drawRouteArrow(ap.x,ap.y,ap0.heading,arrowSize);
+    }
+  }
   // beans
   var i,p;
   function upright(x,y,fn){
@@ -653,6 +693,26 @@ function draw(){
     drawCar(cx,cy);
     ctx.restore();
   }
+}
+/* route direction arrow: heading is 0=north, clockwise, same convention as
+   pointAt(); in map coords north is -y, so rotate(heading) aims the tip
+   along the route toward the next stop. */
+function drawRouteArrow(x,y,heading,size){
+  ctx.save();ctx.translate(x,y);ctx.rotate(heading);
+  var L=size,Wd=size*0.86;
+  ctx.fillStyle="#ec1c6e";ctx.strokeStyle="#fff7ea";
+  ctx.lineWidth=Math.max(1.8,size*0.11);
+  ctx.lineJoin="round";
+  ctx.beginPath();
+  ctx.moveTo(0,-L/2);
+  ctx.lineTo(Wd/2,-L*0.02);
+  ctx.lineTo(Wd*0.22,-L*0.02);
+  ctx.lineTo(Wd*0.22,L/2);
+  ctx.lineTo(-Wd*0.22,L/2);
+  ctx.lineTo(-Wd*0.22,-L*0.02);
+  ctx.lineTo(-Wd/2,-L*0.02);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
 }
 function drawBean(x,y,r){
   ctx.save();ctx.translate(x,y);ctx.rotate(0.6);
@@ -921,7 +981,6 @@ $("startReset").addEventListener("click",function(){
 function exitPick(){
   picking=false;
   $("pickBar").style.display="none";
-  $("playCountBar").style.display="block";
   $("setup").style.display="block";
   draw();
 }
@@ -929,7 +988,6 @@ $("pickBtn").addEventListener("click",function(){
   picking=true;
   $("setup").style.display="none";
   $("pickBar").style.display="flex";
-  $("playCountBar").style.display="none";
   $("pickText").textContent="點地圖設定【"+activeLabel()+"】，可拖動地圖移動、＋－縮放";
   draw();
 });
@@ -1258,7 +1316,9 @@ function toast(text,ms){
    a faint gear whine. RPM follows speed through 5 gear bands, so
    accelerating climbs, shifts with a brief throttle cut, then climbs
    again; lifting off at high RPM crackles/backfires, and holding the
-   accelerator during the countdown revs in neutral. Plus a soft tire
+   accelerator during the countdown revs in neutral, and the 3-2-1
+   countdown beeps (short low beeps, then a long high beep at go) share
+   the 壓豆音 toggle. Plus a soft tire
    hiss when steering hard at speed, and a short "咖咖" bean-crunch
    crack for every bean run over. Reaching the final stop plays a
    short victory fanfare (奪標音樂) on the bean-crunch bus, so it
@@ -1575,6 +1635,24 @@ function victoryFanfare(){
   crunchCrack(t+1.48,0.20);               // 咖咖 sparkle on the last hit
   crunchCrack(t+1.57,0.14);
 }
+/* countdown beeps: 3/2/1 short low beeps, go = long high beep.
+   Shares the 壓豆音 toggle, checked on every beep so switching it
+   off mid-countdown silences the rest. */
+function countdownBeep(final){
+  if(!beanOn||!ensureAudio())return;
+  var t=audioCtx.currentTime+0.01;
+  var dur=final?0.5:0.14;
+  [[final?1320:660,"triangle",final?0.30:0.24],
+   [final?2640:1320,"sine",final?0.09:0.07]].forEach(function(part){
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=part[1];o.frequency.value=part[0];
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(part[2],t+0.015);
+    g.gain.setTargetAtTime(0.0001,t+dur-0.04,0.018);
+    o.connect(g);g.connect(audioCtx.destination);
+    o.start(t);o.stop(t+dur+0.08);
+  });
+}
 function stopDriveSound(){
   eng.prevBoost=false;eng.crackleUntil=0;
   if(!audioCtx)return;
@@ -1711,6 +1789,7 @@ function updateDriveSound(){
 
 /* ---------- game flow ---------- */
 var LANE_MAX=9,LANES=[-8,0,8];
+var cdIv=null,cdSndIv=null; // countdown timers, cleared on 提前結束
 function scatter(){
   beans=[];beansGot=0;
   var total=route.total,s,pos;
@@ -1737,25 +1816,27 @@ function startGame(){
   $("result").style.display="none";
   $("controls").style.display="block";
   $("playSoundBar").style.display="flex";
+  $("endBtn").style.display="block";
   if(ensureAudio()&&bgmOn)startBgm();
   engReset();
   updateDriveSound(); // engine idling during countdown; hold to rev it
-  var sndIv=setInterval(updateDriveSound,40);
+  cdSndIv=setInterval(updateDriveSound,40);
   $("destArrow").style.display="flex";
   $("arrowText").textContent="第 1/"+stops.length+" 站 "+stops[0].name;
   updateHud();draw();
   var cd=$("countdown");cd.style.display="flex";
-  var n=3;cd.textContent=n;
-  var iv=setInterval(function(){
+  var n=3;cd.textContent=n;countdownBeep(false);
+  cdIv=setInterval(function(){
     n--;
     if(n<=0){
-      clearInterval(iv);clearInterval(sndIv);cd.style.display="none";
+      clearInterval(cdIv);clearInterval(cdSndIv);cdIv=cdSndIv=null;cd.style.display="none";
+      countdownBeep(true);
       mode="play";lastTs=performance.now();
       toast(stops.length>1
         ?"出發！先送第 1 站："+stops[0].name+"（共 "+stops.length+" 站）"
         :"出發！送到"+stops[0].name,1500);
       requestAnimationFrame(loop);
-    }else cd.textContent=n;
+    }else{cd.textContent=n;countdownBeep(false);}
   },650);
 }
 $("goBtn").addEventListener("click",startGame);
@@ -1782,6 +1863,7 @@ function backToSetup(readyAgain){
   $("result").style.display="none";
   $("controls").style.display="none";
   $("playSoundBar").style.display="none";
+  $("endBtn").style.display="none";
   $("destArrow").style.display="none";
   $("setup").style.display="block";
   hudTime.textContent="--";hudDist.textContent="--";hudBeans.textContent="0";
@@ -1794,6 +1876,13 @@ function backToSetup(readyAgain){
   }
   draw();
 }
+$("endBtn").addEventListener("click",function(){
+  if(mode!=="play"&&mode!=="count")return;
+  if(cdIv){clearInterval(cdIv);cdIv=null;}
+  if(cdSndIv){clearInterval(cdSndIv);cdSndIv=null;}
+  $("countdown").style.display="none";
+  finish(false,true); // 直接結算成績表
+});
 $("againBtn").addEventListener("click",function(){backToSetup(true);});
 $("changeBtn").addEventListener("click",function(){backToSetup(false);});
 
@@ -1826,8 +1915,10 @@ function loop(ts){
   var dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;
   elapsed+=dt;timeLeft-=dt;
   // free driving: player decides whether to follow the suggested route
-  var target=boost?effMaxSpeed:effMaxSpeed*0.5; // m/s, game speed
-  car.speed+=(target-car.speed)*Math.min(1,dt*(boost?1.5:1.15));
+  // 按住加速（圓盤／空白鍵）才前進；沒按住目標速度為 0，放開減速到完全停住，不自動前進、不滑行
+  var target=boost?effMaxSpeed:0; // m/s, game speed
+  car.speed+=(target-car.speed)*Math.min(1,dt*(boost?1.5:3.2));
+  if(!boost&&car.speed<2)car.speed=0; // snap to a full stop
   car.heading+=steer*1.85*dt*(0.55+0.45*Math.min(1,car.speed/effMaxSpeed));
   car.x+=Math.sin(car.heading)*car.speed*dt;
   car.y+=Math.cos(car.heading)*car.speed*dt;
@@ -1858,13 +1949,14 @@ function loop(ts){
   requestAnimationFrame(loop);
 }
 
-function finish(success){
+function finish(success,early){
   mode="done";controlsReset();
   if(!countedThisRun){countedThisRun=true;bumpPlayCount();} // 完整玩完一趟，全站累積 +1
   stopDriveSound();
   if(success)victoryFanfare();   // 奪標音樂, shares the 壓豆音 toggle
   $("controls").style.display="none";
   $("playSoundBar").style.display="none";
+  $("endBtn").style.display="none";
   $("destArrow").style.display="none";
   var ratio=totalBeans?beansGot/totalBeans:0;
   // score = bean ratio x 1000 x time bonus; bonus = shortest / actual, capped at 1
@@ -1873,14 +1965,14 @@ function finish(success){
   var score=Math.round(ratio*1000*bonus);
   var rating=!success?"未送達":(score>=850?"傳說送豆員":score>=700?"王牌送豆員":
     score>=500?"熟練送豆員":score>=300?"新手送豆員":"橘貓再練練");
-  $("resultTitle").textContent=success?("全部送達！"+rating):"時間到，還沒送完";
+  $("resultTitle").textContent=success?("全部送達！"+rating):(early?"提前結束結算":"時間到，還沒送完");
   $("routeBox").innerHTML="<b>"+escapeHtml(startPoint.name)+"</b> → "
     +stops.map(function(s){return "<b>"+escapeHtml(s.name)+"</b>";}).join(" → ")
     +"<br><span class=\"routeLen\">建議路線長度約 "+fmtDist(route?route.total:0)
     +"・共 "+stops.length+" 站，相同起終點可直接比總分</span>";
   $("resultSub").textContent=(success
     ?"依序送完 "+stops.length+" 站。"
-    :"已送達 "+currentStop+"/"+stops.length+" 站，離第 "+(currentStop+1)+" 站「"
+    :(early?"提前結束，":"")+"已送達 "+currentStop+"/"+stops.length+" 站，離第 "+(currentStop+1)+" 站「"
       +stops[currentStop].name+"」還差 "+fmtDist(distM(car,targetPoint()))+"。")
     +"壓到 "+beansGot+"/"+totalBeans+" 顆豆，用時 "+elapsed.toFixed(1)+" 秒。";
   $("stTime").textContent=elapsed.toFixed(1)+" 秒";
@@ -1900,26 +1992,68 @@ function recommendation(){
   var s=styles[beansGot%styles.length];
   return "橘貓店長推薦：<b>"+s+"</b><br>到快速下單看今日豆單，挑一支接單鮮烘的回家。";
 }
-/* live bean list for recommendation (best effort) */
-(function loadMenu(){
-  var ctl=("AbortController" in window)?new AbortController():null;
-  var timer=setTimeout(function(){if(ctl)ctl.abort();},8000);
-  fetch(MENU_URL,ctl?{signal:ctl.signal}:undefined).then(function(r){
-    if(!r.ok)throw new Error("http");
-    return r.json();
-  }).then(function(data){
-    clearTimeout(timer);
-    var names=[];
-    function walk(o){
-      if(!o||typeof o!=="object")return;
-      if(Array.isArray(o)){o.forEach(walk);return;}
-      var nm=o.name||o.title||o.品名;
-      if(typeof nm==="string"&&nm.length>=3&&nm.length<=40)names.push(nm);
-      Object.keys(o).forEach(function(k){if(k!=="name")walk(o[k]);});
+/* 讀快速下單豆單 JSON（跟御守扭蛋機同一支 ?menu=1、同一種讀法）：
+   先 fetch，失敗重試一次，再退 JSONP（script + callback）備援；
+   有些瀏覽器／App 會擋跨網站 fetch，JSONP 比較不會被擋。
+   讀不到只把頁尾 JSON 版次留「待確認」、推薦退回風味文字，不擋遊戲。 */
+function renderJsonVersion(v){
+  var els=document.querySelectorAll(".jsonVersionText");
+  for(var i=0;i<els.length;i++)els[i].textContent=v||"待確認";
+}
+function fetchJson(url,timeoutMs){
+  var ctrl=("AbortController" in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort();},timeoutMs):null;
+  return fetch(url,{cache:"no-store",signal:ctrl?ctrl.signal:undefined})
+    .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json();})
+    .then(function(data){if(timer)clearTimeout(timer);return data;},
+          function(err){if(timer)clearTimeout(timer);throw err;});
+}
+var jsonpSeq=0;
+function jsonp(url,timeoutMs){
+  return new Promise(function(resolve,reject){
+    var cb="__daokachu_cb_"+Date.now()+"_"+(++jsonpSeq);
+    var script=document.createElement("script");
+    var done=false;
+    var timer=setTimeout(function(){finish(new Error("jsonp timeout"));},timeoutMs);
+    function finish(err,data){
+      if(done)return;
+      done=true;
+      clearTimeout(timer);
+      try{delete window[cb];}catch(e){window[cb]=undefined;}
+      if(script.parentNode)script.parentNode.removeChild(script);
+      if(err)reject(err);else resolve(data);
     }
-    walk(data);
-    if(names.length)menuNames=names;
-  }).catch(function(){clearTimeout(timer);});
+    window[cb]=function(data){finish(null,data);};
+    script.onerror=function(){finish(new Error("jsonp load error"));};
+    script.src=url+(url.indexOf("?")>=0?"&":"?")+"callback="+cb;
+    document.head.appendChild(script);
+  });
+}
+function checkMenu(data){
+  if(!data||!data.ok||!Array.isArray(data.items)||!data.items.length)throw new Error("bad data");
+  return data;
+}
+(function loadMenu(){
+  renderJsonVersion(null);
+  fetchJson(MENU_URL,15000).then(checkMenu)
+    .catch(function(){
+      return new Promise(function(res){setTimeout(res,800);})
+        .then(function(){return fetchJson(MENU_URL,15000);}).then(checkMenu);
+    })
+    .catch(function(){return jsonp(MENU_URL,15000).then(checkMenu);})
+    .then(function(data){
+      var names=[];
+      data.items.forEach(function(it){
+        var nm=it&&(it.name||it.title||it.品名);
+        if(typeof nm==="string"&&nm.length>=3&&nm.length<=40)names.push(nm);
+      });
+      if(names.length)menuNames=names;
+      renderJsonVersion(data.version);
+    })
+    .catch(function(){
+      menuNames=null;
+      renderJsonVersion(null); // 待確認，不擋遊戲
+    });
 })();
 
 /* ---------- controls: floating circular joystick ----------

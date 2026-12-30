@@ -49,7 +49,7 @@
     box-shadow:0 2px 8px rgba(0,0,0,.25);
   }
   #destArrow{
-    position:absolute;top:74px;left:50%;transform:translateX(-50%);z-index:5;
+    position:absolute;top:118px;left:50%;transform:translateX(-50%);z-index:5;
     background:rgba(255,247,234,.94);border:2px solid #6b3a17;color:#6b3a17;
     border-radius:999px;padding:5px 14px 5px 9px;font-weight:800;font-size:14px;
     display:none;align-items:center;gap:6px;pointer-events:none;
@@ -57,12 +57,30 @@
   }
   #arrowIcon{display:inline-block;font-size:18px;line-height:1;transition:transform .12s linear}
   #toast{
-    position:absolute;top:34%;left:50%;transform:translate(-50%,-50%) scale(.9);z-index:6;
-    background:rgba(43,26,16,.92);color:#ffe9c4;font-size:21px;font-weight:900;
-    padding:12px 22px;border-radius:16px;opacity:0;pointer-events:none;text-align:center;
-    transition:opacity .18s,transform .18s;max-width:86%;
+    position:absolute;top:66px;left:50%;transform:translate(-50%,-8px);z-index:30;
+    background:rgba(43,26,16,.92);color:#ffe9c4;font-size:15px;font-weight:800;line-height:1.45;
+    padding:9px 34px 9px 14px;border-radius:14px;opacity:0;pointer-events:none;text-align:left;
+    transition:opacity .18s,transform .18s;width:max-content;max-width:min(92%,440px);
+    box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;
   }
-  #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #toast::after{content:"✕";position:absolute;right:11px;top:8px;font-size:13px;color:#f2c894}
+  #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  /* 金豆廣告卡：壓到金豆時跳出快速下單品名，只打廣告不加分不減秒；
+     pointer-events:none，按住加速的手指不會被它擋到，3 秒自動消失 */
+  #goldAd{
+    position:absolute;top:162px;left:50%;z-index:25;pointer-events:none;
+    transform:translate(-50%,-10px) scale(.92);opacity:0;
+    width:max-content;max-width:min(92%,440px);text-align:center;
+    background:linear-gradient(180deg,#ffe9a8,#ffc93c);
+    border:2.5px solid #b45309;border-radius:18px;padding:10px 20px 11px;
+    box-shadow:0 6px 20px rgba(120,72,0,.45),inset 0 1px 0 rgba(255,255,255,.8);
+    transition:opacity .18s,transform .18s;
+  }
+  #goldAd.show{opacity:1;transform:translate(-50%,0) scale(1)}
+  #goldAd small{display:block;font-size:12px;font-weight:900;letter-spacing:.14em;color:#8a4b08}
+  #goldAd b{display:block;font-size:21px;line-height:1.35;color:#4a2410;margin:2px 0}
+  #goldAd span{display:block;font-size:13px;font-weight:800;color:#7c4a03}
+  @media (prefers-reduced-motion:reduce){#goldAd{transition:none}}
   #tileWarn{
     position:absolute;top:118px;left:12px;right:12px;z-index:9;display:none;
     background:#fff3d6;border:2px solid #d97706;color:#7c4a03;border-radius:14px;
@@ -336,6 +354,7 @@
   <div id="destArrow"><span id="arrowIcon">⬆</span><span id="arrowText">終點</span></div>
   <button id="endBtn" type="button">提前結束</button>
   <div id="toast" role="status"></div>
+  <div id="goldAd" role="status" aria-live="polite"><small>✦ 壓到金豆 · 逗珈手咖啡</small><b id="goldAdName"></b><span>接單鮮烘，新鮮喝得到 · daokachu.com</span></div>
 
   <div id="tileWarn">
     地圖圖磚目前載不到（網路或外部服務被擋）。遊戲還能玩，但看不到真實街道。
@@ -391,7 +410,7 @@
 
     <div class="footRow">
       <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612301740<br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span></div>
+      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612302015<br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span></div>
     </div>
   </section>
 
@@ -433,7 +452,7 @@
       <button class="bigBtn" id="changeBtn" type="button">改起點／送達點清單</button>
       <div class="footRow">
         <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612301740<br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
+        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612302015<br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
       </div>
     </div>
   </div>
@@ -442,7 +461,7 @@
 <script>
 (function(){
 "use strict";
-var VERSION="202612301740";
+var VERSION="202612302015";
 /* 全站累積遊戲次數（比照其他外掛）：開頁只讀 ?action=get，
    完整玩完一趟（跑到成績表）才 ?action=inc +1，回應格式 {count:N}。
    計數專案「橘貓逗尬車計數」（tivan 帳號）已部署，讀不到時顯示「待確認」，不假裝有數字。 */
@@ -508,6 +527,9 @@ function frameZoom(span){
 /* ---------- state ---------- */
 var canvas=document.getElementById("map"),ctx=canvas.getContext("2d");
 var W=0,H=0,DPR=1;
+var REDUCED_MOTION=!!(window.matchMedia&&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+var goldVisible=false;          // a gold bean was on screen in the last draw()
 var mode="setup"; // setup | count | play | done
 var view={x:0,y:0};            // setup map center, meters
 var zoom=15;
@@ -589,7 +611,10 @@ function beanLayout(){
   var spacing=Math.max(30,route.total/220);
   for(var s=45;s<route.total-25;s+=spacing){
     var pos=placeOnRoute(s,offs[k%offs.length]);k++;
-    spots.push({x:pos.x,y:pos.y,s:s});
+    /* 每隔 100 顆一顆金色豆（第 100、200…顆）：壓過去跳快速下單
+       JSON 品名打廣告，只打廣告——照常算 1 顆豆，不加分、不減秒，
+       計分公式不變 */
+    spots.push({x:pos.x,y:pos.y,s:s,gold:(k%100===0)});
   }
   return spots;
 }
@@ -680,7 +705,20 @@ function draw(){
   var beanSpots=(mode==="setup"&&route&&routeState==="ok")?beanPreview():beans;
   var beanR=(mode==="setup"&&route)
     ?Math.max(3,Math.min(11,Math.max(30,route.total/220)/mpp*0.36)):11;
-  for(i=0;i<beanSpots.length;i++){if(!beanSpots[i].got){p=P(beanSpots[i]);if(Math.abs(p.x)<rad&&Math.abs(p.y)<rad)(function(px,py){upright(px,py,function(){drawBean(0,0,beanR);});})(p.x,p.y);}}
+  function drawBeans(goldOnly){
+    if(goldOnly)goldVisible=false;
+    for(var bi=0;bi<beanSpots.length;bi++){
+      var b=beanSpots[bi];
+      if(b.got||!!b.gold!==goldOnly)continue;
+      var bp=P(b);
+      if(Math.abs(bp.x)>=rad||Math.abs(bp.y)>=rad)continue;
+      if(goldOnly)goldVisible=true;
+      (function(px,py,gold){upright(px,py,function(){
+        drawBean(0,0,gold?beanR*1.5:beanR,gold);
+      });})(bp.x,bp.y,!!b.gold);
+    }
+  }
+  drawBeans(false);
   // direction arrows every 20 beans from the start (between bean 20-21,
   // 40-41, ... to the end), at the midpoint of the two beans, pointing
   // the delivery way so the player can tell they are not going backwards.
@@ -701,6 +739,9 @@ function draw(){
       drawRouteArrow(ap.x,ap.y,arrows[ai].heading,arrowSize);
     }
   }
+  /* 金豆最後畫、壓在箭頭上面：第 100 顆旁邊正好有一支方向箭頭，
+     不能讓箭頭把金豆遮掉 */
+  drawBeans(true);
   // start pin + numbered stop pins (snapped to the road when a route exists)
   var startPt=(route&&routeState==="ok")?route.pts[0]:startPoint;
   var startColor=(mode==="setup"&&activeTarget==="start")?"#e8762c":"#6b3a17";
@@ -748,14 +789,76 @@ function drawRouteArrow(x,y,heading,size){
   ctx.strokeStyle="#8f0000";ctx.lineWidth=Math.max(1.2,size*0.06);ctx.stroke();
   ctx.restore();
 }
-function drawBean(x,y,r){
-  ctx.save();ctx.translate(x,y);ctx.rotate(0.6);
-  ctx.fillStyle="#7a4318";ctx.strokeStyle="#fff7ea";ctx.lineWidth=2.5;
+/* four-point sparkle star, drawn in the bean's local coords */
+function drawSparkle(x,y,s,alpha){
+  if(s<0.6||alpha<=0.02)return;
+  ctx.fillStyle="rgba(255,248,205,"+alpha.toFixed(3)+")";
+  ctx.beginPath();
+  ctx.moveTo(x,y-s);
+  ctx.quadraticCurveTo(x+s*0.16,y-s*0.16,x+s,y);
+  ctx.quadraticCurveTo(x+s*0.16,y+s*0.16,x,y+s);
+  ctx.quadraticCurveTo(x-s*0.16,y+s*0.16,x-s,y);
+  ctx.quadraticCurveTo(x-s*0.16,y-s*0.16,x,y-s);
+  ctx.closePath();ctx.fill();
+}
+function drawBean(x,y,r,gold){
+  ctx.save();ctx.translate(x,y);
+  var pulse=0.5,sparkT=0;
+  if(gold){
+    /* 金豆閃光脈動：呼吸光暈 + 兩圈向外擴散的光環 + 星芒閃爍，
+       遠遠就看得出跟一般豆不同。駕駛中靠 loop() 每幀重繪；
+       選點預覽由下方低頻計時器重繪。減少動態時維持靜態光暈。 */
+    sparkT=REDUCED_MOTION?0:performance.now()/1000;
+    if(!REDUCED_MOTION){
+      pulse=0.5+0.5*Math.sin(sparkT*Math.PI*2/1.15);
+      for(var ring=0;ring<2;ring++){
+        var phase=(sparkT/1.15+ring*0.5)%1;
+        ctx.strokeStyle="rgba(255,183,28,"+((1-phase)*0.6).toFixed(3)+")";
+        ctx.lineWidth=Math.max(1.6,r*0.14*(1-phase*0.5));
+        ctx.beginPath();ctx.arc(0,0,r*(1.3+phase*0.75),0,Math.PI*2);ctx.stroke();
+      }
+    }
+    var haloR=r*(1.5+0.35*pulse);
+    var halo=ctx.createRadialGradient(0,0,r*0.4,0,0,haloR);
+    halo.addColorStop(0,"rgba(255,214,64,"+(0.5+0.3*pulse).toFixed(3)+")");
+    halo.addColorStop(0.65,"rgba(255,201,60,.28)");
+    halo.addColorStop(1,"rgba(255,201,60,0)");
+    ctx.fillStyle=halo;
+    ctx.beginPath();ctx.arc(0,0,haloR,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="rgba(255,201,60,.45)";
+    ctx.beginPath();ctx.arc(0,0,r*1.45,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="rgba(180,83,9,.85)";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(0,0,r*1.45,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.rotate(0.6);
+  ctx.fillStyle=gold?"#ffc93c":"#7a4318";
+  ctx.strokeStyle=gold?"#b45309":"#fff7ea";ctx.lineWidth=gold?3:2.5;
   ctx.beginPath();ctx.ellipse(0,0,r*0.72,r,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-  ctx.strokeStyle="#3d2008";ctx.lineWidth=2.4;ctx.beginPath();
+  if(gold){
+    ctx.fillStyle="rgba(255,255,255,"+(0.55+0.4*pulse).toFixed(3)+")";
+    ctx.beginPath();ctx.ellipse(-r*0.28,-r*0.42,r*0.2,r*0.34,-0.5,0,Math.PI*2);ctx.fill();
+  }
+  ctx.strokeStyle=gold?"#8a4b08":"#3d2008";ctx.lineWidth=2.4;ctx.beginPath();
   ctx.moveTo(0,-r*0.85);ctx.quadraticCurveTo(r*0.55,0,0,r*0.85);ctx.stroke();
+  if(gold&&!REDUCED_MOTION){
+    /* 三顆星芒錯開相位輪流閃，壓在豆身上面 */
+    var sparks=[[-1.05,-0.95,0],[1.1,-0.55,0.38],[0.95,0.95,0.71]];
+    for(var si=0;si<sparks.length;si++){
+      var tw=0.5+0.5*Math.sin((sparkT/1.15+sparks[si][2])*Math.PI*2);
+      drawSparkle(sparks[si][0]*r,sparks[si][1]*r,
+        r*0.46*tw*tw,0.25+0.75*tw*tw);
+    }
+  }else if(gold){
+    drawSparkle(-r*1.05,-r*0.95,r*0.34,0.9);
+    drawSparkle(r*1.1,-r*0.55,r*0.28,0.8);
+  }
   ctx.restore();
 }
+/* 選點預覽沒有逐幀迴圈：金豆在畫面內時低頻重繪讓它脈動，
+   金豆不在畫面內／駕駛中／頁面隱藏時完全不重繪，不耗電 */
+if(!REDUCED_MOTION)setInterval(function(){
+  if(mode==="setup"&&goldVisible&&!document.hidden)draw();
+},110);
 function drawPin(x,y,color,label){
   ctx.save();ctx.translate(x,y);
   ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(0,3,13,5,0,0,Math.PI*2);ctx.fill();
@@ -1341,6 +1444,33 @@ function toast(text,ms){
   clearTimeout(toastTimer);
   toastTimer=setTimeout(function(){t.classList.remove("show");},ms||1500);
 }
+$("toast").addEventListener("click",function(){
+  clearTimeout(toastTimer);this.classList.remove("show");
+});
+
+/* ---------- 金豆廣告 ----------
+   壓到金豆隨機秀一支快速下單 JSON 品名（開頁讀的 menuNames，跟成績表
+   推薦同一份豆單），不跟上一顆重複；JSON 還沒讀到／讀不到時只秀品牌，
+   不編品名。純廣告：不加分、不減秒，計分不變。 */
+var goldAdTimer=0,lastGoldIdx=-1;
+function showGoldAd(){
+  var name="逗珈手咖啡豆";
+  if(menuNames&&menuNames.length){
+    var idx=Math.floor(Math.random()*menuNames.length);
+    if(menuNames.length>1&&idx===lastGoldIdx)idx=(idx+1)%menuNames.length;
+    lastGoldIdx=idx;
+    name=menuNames[idx];
+  }
+  $("goldAdName").textContent=name;
+  $("goldAd").classList.add("show");
+  clearTimeout(goldAdTimer);
+  goldAdTimer=setTimeout(hideGoldAd,3000);
+  if(navigator.vibrate)navigator.vibrate(50);
+}
+function hideGoldAd(){
+  clearTimeout(goldAdTimer);
+  $("goldAd").classList.remove("show");
+}
 
 /* ---------- sound: WebAudio-synthesized, no external files ----------
    Background music: gentle plucked pentatonic loop + soft bass/shaker.
@@ -1828,11 +1958,12 @@ function scatter(){
   beans=[];beansGot=0;
   var spots=beanLayout();
   for(var i=0;i<spots.length;i++)
-    beans.push({x:spots[i].x,y:spots[i].y,s:spots[i].s,got:false});
+    beans.push({x:spots[i].x,y:spots[i].y,s:spots[i].s,gold:!!spots[i].gold,got:false});
   totalBeans=beans.length;
 }
 function startGame(){
   if(stops.indexOf(null)>=0||routeState!=="ok"||!route)return;
+  hideGoldAd();
   countedThisRun=false;
   currentStop=0;
   scatter();
@@ -1873,6 +2004,7 @@ $("goBtn").addEventListener("click",startGame);
 /* 再送一趟 never auto-starts: back to standby/setup with the same route
    ready, and the player presses 出發送豆 themselves to begin. */
 function backToSetup(readyAgain){
+  hideGoldAd();
   mode="setup";
   stopDriveSound();
   if(route&&routeState==="ok"){
@@ -1955,15 +2087,17 @@ function loop(ts){
   carTilt+=(steer*0.14-carTilt)*Math.min(1,dt*8);
   updateDriveSound(); // engine pitch follows speed/boost, hiss follows steering
 
-  var i,crushed=0;
+  var i,crushed=0,goldHit=false;
   for(i=0;i<beans.length;i++){
     if(!beans[i].got&&distM(car,beans[i])<beanCatch){
       beans[i].got=true;beansGot++;crushed++;
+      if(beans[i].gold)goldHit=true; // 金豆照常算 1 顆，只多跳廣告
       if(totalBeans&&beansGot%Math.max(5,Math.round(totalBeans/5))===0)
         toast("壓到 "+beansGot+"/"+totalBeans+" 顆豆！",900);
     }
   }
   if(crushed)beanCrunch(crushed);   // 咖咖, own 壓豆音 toggle
+  if(goldHit)showGoldAd();          // 隨機品名打廣告，不加分不減秒
   // sequential delivery: only the current stop counts, then advance
   while(currentStop<stops.length){
     var tp=targetPoint();
@@ -1980,6 +2114,7 @@ function loop(ts){
 }
 
 function finish(success,early){
+  hideGoldAd();
   mode="done";controlsReset();
   if(!countedThisRun){countedThisRun=true;bumpPlayCount();} // 完整玩完一趟，全站累積 +1
   stopDriveSound();

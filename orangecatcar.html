@@ -113,25 +113,29 @@
   }
   #setup h1{margin:0;font-size:26px;color:#4a2410;letter-spacing:.02em;white-space:nowrap}
   #setup h1 .cat{color:#e8762c}
-  .searchRow{display:flex;gap:8px}
-  #q{
-    flex:1;min-width:0;font-size:17px;padding:11px 14px;border:2px solid #c99a63;
-    border-radius:14px;background:#fff;color:#2b1a10;outline:none;min-height:48px;
+  /* 起點／送達點格子本身就是搜尋框：邊打邊在格子下方出候選 */
+  .stopInput{
+    flex:1;min-width:0;border:0;outline:none;background:transparent;padding:0;
+    font-family:inherit;font-size:16px;font-weight:800;color:#4a2410;line-height:1.3;
   }
-  #q:focus{border-color:#e8762c}
-  #searchBtn{
-    background:#6b3a17;color:#fff7ea;border:0;border-radius:14px;padding:0 20px;
-    font-size:16px;font-weight:800;cursor:pointer;min-height:48px;
+  .stopInput::placeholder{color:#b08a5f;font-weight:700}
+  /* 候選列表自己是一個可捲的框：下拉捲動看更多候選，捲動不收合，
+     只有點選候選或點列表外面才關（邏輯在 attachFieldSearch） */
+  .suggest{
+    display:none;flex-direction:column;gap:6px;margin-top:6px;
+    max-height:min(44dvh,360px);overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y;
+    background:rgba(255,255,255,.55);border:2px solid #e3c79c;border-radius:14px;
+    padding:6px;
   }
-  #searchBtn:disabled{opacity:.55}
-  #results{margin-top:8px;display:none;flex-direction:column;gap:6px}
-  #results button{
-    text-align:left;background:#fff;border:2px solid #e3c79c;border-radius:12px;
+  .suggest.open{display:flex}
+  .suggest button{
+    flex:none;text-align:left;background:#fff;border:2px solid #e3c79c;border-radius:12px;
     padding:10px 12px;font-size:15px;font-weight:700;color:#4a2410;cursor:pointer;
-    min-height:44px;line-height:1.35;
+    min-height:44px;line-height:1.35;font-family:inherit;
   }
-  #results button small{display:block;font-weight:500;color:#8a6a48;font-size:12.5px}
-  #searchMsg{margin-top:8px;font-size:14px;font-weight:700;color:#b45309;display:none;line-height:1.5}
+  .suggest button small{display:block;font-weight:500;color:#8a6a48;font-size:12.5px}
+  .suggestMsg{flex:none;font-size:14px;font-weight:700;color:#b45309;line-height:1.5;padding:2px 2px 0}
   .chipLabel{margin:14px 0 7px;font-size:13px;font-weight:800;color:#7a5a3a;letter-spacing:.06em}
   .chips{display:flex;flex-wrap:wrap;gap:8px}
   .chip{
@@ -168,9 +172,9 @@
   .stopMain{
     flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;
     background:#fff;border:2px solid #e3c79c;border-radius:14px;
-    padding:8px 12px;min-height:48px;cursor:pointer;font-family:inherit;
+    padding:8px 12px;min-height:48px;font-family:inherit;
   }
-  .stopRow.active .stopMain{
+  .stopRow.active .stopMain,.stopMain:focus-within{
     border-color:#e8762c;background:#fff3e2;box-shadow:0 2px 8px rgba(232,118,44,.35);
   }
   .stopBadge{
@@ -179,12 +183,7 @@
     display:flex;align-items:center;justify-content:center;
   }
   .stopRow.active .stopBadge{background:#e8762c}
-  .stopName{
-    font-size:16px;font-weight:800;color:#4a2410;line-height:1.3;
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  }
-  .stopName.empty{color:#b08a5f}
-  .stopTag{margin-left:auto;flex:none;font-size:12px;font-weight:900;color:#e8762c}
+  .stopTag{flex:none;font-size:12px;font-weight:900;color:#e8762c}
   .stopDel{
     flex:none;width:48px;border:2px solid #e3c79c;background:#fff;border-radius:14px;
     color:#b45309;font-size:17px;font-weight:900;cursor:pointer;font-family:inherit;
@@ -376,28 +375,24 @@
       <button type="button" class="soundBtn" data-sound="bean" aria-pressed="true">壓豆音：開</button>
     </div>
 
-    <div class="stopsHead"><span>起始點</span><span>預設逗珈手，可改</span></div>
+    <div class="stopsHead"><span>起始點</span><span>直接在格子打字搜尋</span></div>
     <div class="stopRow" id="startRow">
-      <button type="button" class="stopMain" id="startMain" aria-label="編輯起始點">
+      <div class="stopMain" id="startMain">
         <span class="stopBadge">起</span>
-        <span class="stopName" id="startName">逗珈手咖啡</span>
+        <input class="stopInput" id="startInput" type="search" value="逗珈手咖啡"
+          placeholder="打字搜尋起始點，例如：霧峰國小" autocomplete="off" enterkeyhint="search"
+          aria-label="起始點：直接打字搜尋，點選候選設定">
         <span class="stopTag" id="startTag"></span>
-      </button>
+      </div>
       <button type="button" class="stopDel" id="startReset" aria-label="起始點回預設逗珈手咖啡">預設</button>
     </div>
+    <div class="suggest" id="startSuggest"></div>
 
     <div class="stopsHead" style="margin-top:14px"><span>送達點（依序送）</span><span id="stopsCount"></span></div>
     <div id="stopsList"></div>
     <button id="addStopBtn" type="button">＋ 新增送達點</button>
 
-    <div class="chipLabel" id="searchLabel">設定第 1 站</div>
-    <div class="searchRow">
-      <input id="q" type="search" placeholder="手 key 地名，例如：霧峰國小" autocomplete="off" enterkeyhint="search">
-      <button id="searchBtn" type="button">搜尋</button>
-    </div>
     <button id="pickBtn" type="button">直接點地圖選第 1 站</button>
-    <div id="searchMsg"></div>
-    <div id="results"></div>
 
     <div class="chipLabel">內建地標分類表：縣市 → 分類 → 地標</div>
     <div class="chips" id="lmCities"></div>
@@ -410,7 +405,7 @@
 
     <div class="footRow">
       <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612302024<br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span></div>
+      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612302049<br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span></div>
     </div>
   </section>
 
@@ -452,7 +447,7 @@
       <button class="bigBtn" id="changeBtn" type="button">改起點／送達點清單</button>
       <div class="footRow">
         <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612302024<br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
+        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612302049<br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
       </div>
     </div>
   </div>
@@ -461,7 +456,7 @@
 <script>
 (function(){
 "use strict";
-var VERSION="202612302024";
+var VERSION="202612302049";
 /* 全站累積遊戲次數（比照其他外掛）：開頁只讀 ?action=get，
    完整玩完一趟（跑到成績表）才 ?action=inc +1，回應格式 {count:N}。
    計數專案「橘貓逗尬車計數」（tivan 帳號）已部署，讀不到時顯示「待確認」，不假裝有數字。 */
@@ -538,6 +533,7 @@ var stops=[null];               // [{name,lat,lng,x,y}|null] delivered in order
 var activeStop=0;               // stop being edited in setup
 var startPoint={name:START.name,lat:START.lat,lng:START.lng,x:0,y:0,city:"台中市"}; // selectable start, default shop
 var activeTarget="stop";        // "start" | "stop": which point search / map tap edits
+var fieldSearches=[];           // 起點／送達點搜尋註冊表 {input,box,close}，宣告要在第一次掛搜尋前
 var picking=false;              // full-screen map-tap picking mode
 var currentStop=0;              // next stop to deliver during play
 var stopPts=[];                 // road-snapped position of each stop (from OSRM waypoints)
@@ -980,7 +976,7 @@ function renderLmList(){
   listEl.innerHTML="";
   if(!shown.length){
     listEl.innerHTML='<div style="font-size:14px;font-weight:700;color:#b45309;padding:6px 2px">'
-      +"這一類查不到「"+escapeHtml(kw)+"」，換個關鍵字，或用上方搜尋／直接點地圖。</div>";
+      +"這一類查不到「"+escapeHtml(kw)+"」，換個關鍵字，或在起點／送達點格子打字搜尋、直接點地圖。</div>";
     return;
   }
   shown.forEach(function(it){
@@ -996,23 +992,42 @@ function renderLmList(){
 }
 $("lmFilter").addEventListener("input",renderLmList);
 
+/* 只切換「編輯中」外觀，不重建格子（重建會把正在打字的輸入框拆掉） */
+function syncActiveUI(){
+  $("startRow").classList.toggle("active",activeTarget==="start");
+  $("startTag").textContent=(activeTarget==="start")?"編輯中":"";
+  var wraps=$("stopsList").children;
+  for(var i=0;i<wraps.length;i++){
+    var on=(activeTarget==="stop"&&i===activeStop);
+    var row=wraps[i].querySelector(".stopRow");
+    if(row)row.classList.toggle("active",on);
+    var tag=wraps[i].querySelector(".stopTag");
+    if(tag)tag.textContent=on?"編輯中":"";
+  }
+  $("pickBtn").textContent="直接點地圖選"+activeLabel();
+  renderLm();
+}
 function renderStops(){
   var list=$("stopsList");
   list.innerHTML="";
   stops.forEach(function(s,i){
+    var wrap=document.createElement("div");
     var row=document.createElement("div");
-    row.className="stopRow"+(activeTarget==="stop"&&i===activeStop?" active":"");
-    var main=document.createElement("button");
-    main.type="button";main.className="stopMain";
-    main.setAttribute("aria-label","編輯第 "+(i+1)+" 站"+(s?"："+s.name:"，尚未設定"));
-    main.innerHTML="<span class=\"stopBadge\">"+(i+1)+"</span>"
-      +"<span class=\"stopName"+(s?"":" empty")+"\">"
-      +(s?escapeHtml(s.name):"尚未設定，點我設定這一站")+"</span>"
-      +(activeTarget==="stop"&&i===activeStop?"<span class=\"stopTag\">編輯中</span>":"");
-    main.addEventListener("click",function(){
-      activeTarget="stop";activeStop=i;renderStops();draw();
-      if(!stops[i])$("q").focus();
-    });
+    row.className="stopRow";
+    var main=document.createElement("div");
+    main.className="stopMain";
+    var badge=document.createElement("span");
+    badge.className="stopBadge";badge.textContent=String(i+1);
+    var input=document.createElement("input");
+    input.type="search";input.className="stopInput";
+    input.value=s?s.name:"";
+    input.placeholder="打字搜尋第 "+(i+1)+" 站，例如：逢甲夜市";
+    input.setAttribute("autocomplete","off");
+    input.setAttribute("enterkeyhint","search");
+    input.setAttribute("aria-label","第 "+(i+1)+" 站：直接打字搜尋，點選候選設定");
+    var tag=document.createElement("span");
+    tag.className="stopTag";
+    main.appendChild(badge);main.appendChild(input);main.appendChild(tag);
     row.appendChild(main);
     if(stops.length>1){
       var del=document.createElement("button");
@@ -1021,7 +1036,11 @@ function renderStops(){
       del.addEventListener("click",function(){deleteStop(i);});
       row.appendChild(del);
     }
-    list.appendChild(row);
+    var suggest=document.createElement("div");
+    suggest.className="suggest";
+    wrap.appendChild(row);wrap.appendChild(suggest);
+    list.appendChild(wrap);
+    attachFieldSearch(input,suggest,{kind:"stop",index:i});
   });
   $("stopsCount").textContent="目前 "+stops.length+" 站";
   var addBtn=$("addStopBtn");
@@ -1029,15 +1048,9 @@ function renderStops(){
   addBtn.textContent=stops.length>=MAX_STOPS
     ?"已達最多 "+MAX_STOPS+" 站"
     :"＋ 新增送達點（還可加 "+(MAX_STOPS-stops.length)+" 站）";
-  var label=activeLabel();
-  $("startRow").classList.toggle("active",activeTarget==="start");
-  $("startName").textContent=startPoint.name;
-  $("startTag").textContent=(activeTarget==="start")?"編輯中":"";
-  $("searchLabel").textContent="設定"+label;
-  $("q").placeholder="手 key "+label+"地名，例如：逢甲夜市、台南站";
-  $("pickBtn").textContent="直接點地圖選"+label;
-  
-  renderLm();
+  /* 起點格正在打字時不覆寫，選定候選時由搜尋邏輯填入正式名稱 */
+  if(document.activeElement!==$("startInput"))$("startInput").value=startPoint.name;
+  syncActiveUI();
 }
 /* same-city only: start defines the city (Taichung or Tainan).
    A stop in another city is blocked; moving the start to the other city
@@ -1092,8 +1105,9 @@ $("addStopBtn").addEventListener("click",function(){
   renderStops();
   fetchRoute(); // prompts to set the new stop, go stays disabled
   draw();
-  $("q").focus();
-  toast("第 "+stops.length+" 站：手 key 地名，或點地標／地圖",1600);
+  var inputs=$("stopsList").querySelectorAll(".stopInput");
+  if(inputs.length)inputs[inputs.length-1].focus();
+  toast("第 "+stops.length+" 站：直接在格子打字搜尋，或點地標／地圖",1600);
 });
 function deleteStop(i){
   if(stops.length<=1)return;
@@ -1105,12 +1119,12 @@ function deleteStop(i){
 }
 
 /* start row + full-screen map picking */
-$("startMain").addEventListener("click",function(){
-  activeTarget="start";renderStops();draw();
-});
+var startSearch=attachFieldSearch($("startInput"),$("startSuggest"),{kind:"start"});
 $("startReset").addEventListener("click",function(){
   activeTarget="start";
+  startSearch.close(false); /* 連還在跑的搜尋一起取消，結果不會再跳出來 */
   var r=setDest(START.name,START.lat,START.lng,"台中市");
+  $("startInput").value=startPoint.name;
   toast(r.ok?"起始點回預設：逗珈手咖啡"+(r.msg.indexOf("切換")>=0?"，送達點已清空請重選":""):r.msg,
     r.msg.indexOf("切換")>=0?2400:1500);
 });
@@ -1274,7 +1288,6 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){
    Some local names (night market, Lin family garden) are missing from OSM,
    so aliases resolve offline; Nominatim tries the keyword, then with 霧峰 /
    台中市霧峰區 / 台中市 appended, countrycodes=tw + viewbox biased to Wufeng. */
-var searching=false;
 function normName(s){
   return String(s).replace(/\s+/g,"").replace(/臺/g,"台").replace(/車站/g,"站");
 }
@@ -1314,92 +1327,228 @@ function nominatim(q){
     throw err;
   });
 }
-function doSearch(){
-  var q=$("q").value.trim();
-  var msg=$("searchMsg"),res=$("results");
-  if(!q){msg.style.display="block";msg.textContent="先 key 地名，例如「霧峰國小」「逢甲夜市」「台南站」，或用下方內建地標分類表選。";return;}
-  if(searching)return;searching=true;
-  $("searchBtn").disabled=true;$("searchBtn").textContent="搜尋中";
-  msg.style.display="none";res.style.display="none";res.innerHTML="";
-  var local=localMatches(q);
-  var exactLocal=local.some(function(lm){return normName(lm.name)===normName(q);});
-  var variants=[q];
-  if(q.indexOf("台南")>=0||q.indexOf("臺南")>=0)variants.push(q+" 台南市");
-  else if(q.indexOf("台中")>=0||q.indexOf("臺中")>=0)variants.push(q+" 台中市");
-  else{
-    if(q.indexOf("霧峰")<0)variants.push(q+" 霧峰");
-    variants.push(q+" 台中市");
-    variants.push(q+" 台南市");
-  }
-  variants=variants.filter(function(v,i){return variants.indexOf(v)===i;});
-  var found=[],seen={},netErr=false;
-  local.forEach(function(lm){
-    seen[lm.lat.toFixed(3)+","+lm.lng.toFixed(3)]=true;
-    found.push(lm);
+/* 起點／送達點格子直接搜尋：邊打邊出候選（內建地標即時、地圖資料稍後補上），
+   候選跳在該格正下方，點選即設定這一格；沒選就離開，格子回復原名稱。 */
+/* 候選列表的收合規則：下拉捲動（捲列表或捲面板）不收合，沒選到地點
+   就一直留著；只有點選候選、或在列表與輸入格外面「點一下」才關。
+   所以不能用 blur 收合（捲動、鍵盤收起都會觸發 blur，列表會消失太快），
+   改用全域偵測真正的點按：按下到放開幾乎沒移動才算點外面，拖動捲動不算。 */
+function pruneFieldSearches(){
+  fieldSearches=fieldSearches.filter(function(f){return document.contains(f.input);});
+}
+function closeFieldSearchesExcept(keep){
+  pruneFieldSearches();
+  fieldSearches.forEach(function(f){if(f!==keep)f.close(true);});
+}
+var outsideTapDown=null;
+document.addEventListener("pointerdown",function(e){
+  outsideTapDown={x:e.clientX,y:e.clientY};
+},true);
+document.addEventListener("pointercancel",function(){outsideTapDown=null;},true);
+document.addEventListener("pointerup",function(e){
+  var down=outsideTapDown;outsideTapDown=null;
+  if(!down)return;
+  if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>10)return; /* 拖動捲動，不關 */
+  pruneFieldSearches();
+  fieldSearches.forEach(function(f){
+    if(!f.box.classList.contains("open"))return;
+    var t=e.target;
+    if(t===f.input||f.box.contains(t))return;
+    if(f.input.parentNode&&f.input.parentNode.contains(t))return; /* 同一格的徽章／標籤 */
+    f.close(true);
   });
-  function collect(list){
-    (list||[]).forEach(function(item){
-      var lat=parseFloat(item.lat),lng=parseFloat(item.lon);
-      if(!isFinite(lat)||!isFinite(lng))return;
-      var key=lat.toFixed(3)+","+lng.toFixed(3);
-      if(seen[key])return;seen[key]=true;
-      found.push({
-        name:item.display_name.split(",")[0],lat:lat,lng:lng,
-        detail:item.display_name,local:false
-      });
+},true);
+function sortCandidates(list,q){
+  var nq=normName(q),seen={},out=[];
+  list.forEach(function(it){
+    var key=normName(it.name)+"@"+it.lat.toFixed(3)+","+it.lng.toFixed(3);
+    if(seen[key])return;
+    /* 同名又在附近（手建地標與分類表各一份）只留一筆 */
+    var dup=out.some(function(o){
+      return normName(o.name)===normName(it.name)
+        &&Math.abs(o.lat-it.lat)<0.004&&Math.abs(o.lng-it.lng)<0.004;
     });
+    if(dup)return;
+    seen[key]=true;out.push(it);
+  });
+  function rank(it){
+    var nn=normName(it.name);
+    if(nn===nq)return 0;
+    if(nn.indexOf(nq)===0)return 1;
+    return 2;
   }
-  function nearFound(){
-    return found.some(function(f){return distM(startPoint,toM(f.lat,f.lng))<=30000;});
+  out.sort(function(a,b){
+    var ra=rank(a),rb=rank(b);
+    if(ra!==rb)return ra-rb;
+    if(a.local!==b.local)return a.local?-1:1;
+    return distM(startPoint,toM(a.lat,a.lng))-distM(startPoint,toM(b.lat,b.lng));
+  });
+  return out.slice(0,10); /* 列表可捲，多留幾筆下拉看得到 */
+}
+function attachFieldSearch(input,box,target){
+  var token=0,timer=null,composing=false,lastPick=0;
+  function isActive(){
+    return target.kind==="start"?activeTarget==="start"
+      :(activeTarget==="stop"&&activeStop===target.index);
   }
-  function attempt(i){
-    if(exactLocal||i>=variants.length||(nearFound()&&i>0)){done();return;}
-    nominatim(variants[i]).then(function(list){
-      collect(list);attempt(i+1);
-    },function(){
-      netErr=true;attempt(i+1);
-    });
+  function activate(){
+    if(isActive())return;
+    if(target.kind==="start")activeTarget="start";
+    else{activeTarget="stop";activeStop=target.index;}
+    syncActiveUI();draw();
   }
-  function done(){
-    searching=false;$("searchBtn").disabled=false;$("searchBtn").textContent="搜尋";
-    found.sort(function(a,b){
-      if(a.local!==b.local)return a.local?-1:1;
-      return distM(startPoint,toM(a.lat,a.lng))-distM(startPoint,toM(b.lat,b.lng));
-    });
-    var list=found.slice(0,8);
-    if(!list.length){
-      msg.style.display="block";
-      msg.textContent=netErr
-        ?"地名搜尋目前連不上（網路或外部服務被擋），不是查無此地。先點下方常用地標，或直接點地圖設"+activeLabel()+"。"
-        :"查不到「"+q+"」：內建地標（台中／台南）與地圖資料庫都沒收錄。換個關鍵字、加路名，或用下方分類表選、直接點地圖設"+activeLabel()+"。";
-      return;
-    }
-    var nearest=distM(startPoint,toM(list[0].lat,list[0].lng));
-    if(netErr){
-      msg.style.display="block";
-      msg.textContent="地名搜尋部分連不上，先顯示找到的結果；也可以直接點地圖設"+activeLabel()+"。";
-    }else if(nearest>20000){
-      msg.style.display="block";
-      msg.textContent="霧峰附近查不到「"+q+"」，下面是較遠的結果，可能不是你要的；也可以直接點地圖設"+activeLabel()+"。";
-    }
-    res.style.display="flex";
+  function currentName(){
+    if(target.kind==="start")return startPoint.name;
+    var s=stops[target.index];return s?s.name:"";
+  }
+  function hide(){box.classList.remove("open");box.innerHTML="";}
+  /* 關閉列表：取消還在跑的搜尋（結果回來不會把列表又打開）；
+     沒選到地點就離開時，格子回復原名稱 */
+  function close(restore){
+    token++;clearTimeout(timer);hide();
+    if(restore&&input.value.trim()!==currentName())input.value=currentName();
+  }
+  var entry={input:input,box:box,close:close};
+  fieldSearches.push(entry);
+  function render(list,q,note){
+    var wasOpen=box.classList.contains("open");
+    var keepScroll=box.scrollTop; /* 地圖結果補上時不把已下拉的位置跳回頂部 */
+    box.innerHTML="";
     list.forEach(function(item){
       var b=document.createElement("button");b.type="button";
       var d=distM(startPoint,toM(item.lat,item.lng));
-      var distTxt=(activeTarget==="start"?"距目前起點約 ":"距起點約 ")+fmtDist(d);
+      var distTxt=(target.kind==="start"?"距目前起點約 ":"距起點約 ")+fmtDist(d);
       b.innerHTML=escapeHtml(item.name)+"<small>"+escapeHtml(item.detail)+"・"+distTxt+"</small>";
-      b.addEventListener("click",function(){
-        res.style.display="none";msg.style.display="none";
-        var r=setDest(item.name,item.lat,item.lng,item.city);
-        if(r.ok)toast(r.msg,r.msg.indexOf("切換")>=0?2400:1500);
-      });
-      res.appendChild(b);
+      /* 只用 click 選定：手指在候選上拖動是下拉捲動列表，不能一碰就選；
+         真正點一下才會觸發 click（鍵盤 Enter／空白鍵也會） */
+      b.addEventListener("click",function(){pick(item);});
+      box.appendChild(b);
     });
+    if(note){
+      var d2=document.createElement("div");
+      d2.className="suggestMsg";d2.textContent=note;
+      box.appendChild(d2);
+    }
+    box.classList.toggle("open",box.children.length>0);
+    if(wasOpen)box.scrollTop=keepScroll;
+    if(!wasOpen&&box.children.length>0){
+      setTimeout(function(){
+        try{box.scrollIntoView({block:"nearest"});}catch(e){}
+      },250);
+    }
   }
-  attempt(0);
+  function pick(item){
+    var now=Date.now();
+    if(now-lastPick<600)return;
+    lastPick=now;
+    token++;clearTimeout(timer);
+    activate();
+    hide();
+    var r=setDest(item.name,item.lat,item.lng,item.city);
+    if(r.ok){
+      input.value=item.name;
+      toast(r.msg,r.msg.indexOf("切換")>=0?2400:1500);
+      input.blur();
+    }else{
+      /* 被擋下（跨縣市等）：保留打的字，回到格子可改選別的候選 */
+      input.focus();
+      schedule(true);
+    }
+  }
+  function run(immediate){
+    var q=input.value.trim();
+    var my=++token;
+    if(!q){hide();return;}
+    var local=localMatches(q);
+    var exactLocal=local.some(function(lm){return normName(lm.name)===normName(q);});
+    var wantNet=!exactLocal&&normName(q).length>=2;
+    render(sortCandidates(local,q),q,wantNet?"地圖資料搜尋中…":null);
+    if(!wantNet)return;
+    var variants=[q];
+    if(q.indexOf("台南")>=0||q.indexOf("臺南")>=0)variants.push(q+" 台南市");
+    else if(q.indexOf("台中")>=0||q.indexOf("臺中")>=0)variants.push(q+" 台中市");
+    else{
+      if(q.indexOf("霧峰")<0)variants.push(q+" 霧峰");
+      variants.push(q+" 台中市");
+      variants.push(q+" 台南市");
+    }
+    variants=variants.filter(function(v,i){return variants.indexOf(v)===i;});
+    var found=local.slice(),seen={},netErr=false;
+    found.forEach(function(lm){seen[lm.lat.toFixed(3)+","+lm.lng.toFixed(3)]=true;});
+    function collect(list){
+      (list||[]).forEach(function(item){
+        var lat=parseFloat(item.lat),lng=parseFloat(item.lon);
+        if(!isFinite(lat)||!isFinite(lng))return;
+        var key=lat.toFixed(3)+","+lng.toFixed(3);
+        if(seen[key])return;seen[key]=true;
+        found.push({
+          name:item.display_name.split(",")[0],lat:lat,lng:lng,
+          detail:item.display_name,local:false
+        });
+      });
+    }
+    function nearFound(){
+      return found.some(function(f){return distM(startPoint,toM(f.lat,f.lng))<=30000;});
+    }
+    function attempt(i){
+      if(my!==token)return;
+      if(i>=variants.length||(nearFound()&&i>0)){done();return;}
+      nominatim(variants[i]).then(function(list){
+        collect(list);attempt(i+1);
+      },function(){
+        netErr=true;attempt(i+1);
+      });
+    }
+    function done(){
+      /* 不看焦點：下拉捲動或鍵盤收起讓輸入框失焦時，結果照樣補進列表；
+         真的關閉／選定時 token 已變，這裡自然擋下 */
+      if(my!==token)return;
+      var list=sortCandidates(found,q);
+      if(!list.length){
+        render([],q,netErr
+          ?"地名搜尋目前連不上（網路或外部服務被擋），不是查無此地。先點下方地標，或直接點地圖設"+activeLabel()+"。"
+          :"查不到「"+q+"」：內建地標（台中／台南）與地圖資料庫都沒收錄。換個關鍵字、加路名，或用下方分類表選、直接點地圖設"+activeLabel()+"。");
+        return;
+      }
+      var note=null;
+      if(netErr)note="地圖資料部分連不上，先顯示找到的結果。";
+      else if(distM(startPoint,toM(list[0].lat,list[0].lng))>20000)
+        note="附近查不到「"+q+"」，上面是較遠的結果，可能不是你要的。";
+      render(list,q,note);
+    }
+    clearTimeout(timer);
+    timer=setTimeout(function(){attempt(0);},immediate?0:550);
+  }
+  function schedule(immediate){
+    activate();
+    closeFieldSearchesExcept(entry); /* 同一時間只開一格的候選 */
+    token++;clearTimeout(timer);
+    if(immediate){run(true);return;}
+    /* 內建候選幾乎即時出，地圖資料在 run 裡再等 550ms 才打 */
+    timer=setTimeout(function(){run(false);},120);
+  }
+  input.addEventListener("focus",function(){
+    activate();
+    closeFieldSearchesExcept(entry);
+    try{input.select();}catch(e){}
+  });
+  if(input.parentNode)input.parentNode.addEventListener("click",function(e){
+    if(e.target!==input)input.focus();
+  });
+  input.addEventListener("compositionstart",function(){composing=true;});
+  input.addEventListener("compositionend",function(){composing=false;schedule(false);});
+  input.addEventListener("input",function(e){
+    if(composing||e.isComposing)return;
+    schedule(false);
+  });
+  input.addEventListener("keydown",function(e){
+    if(e.key==="Enter"){e.preventDefault();schedule(true);}
+    if(e.key==="Escape"){close(true);input.blur();}
+  });
+  /* 沒有 blur 收合：下拉捲動、鍵盤收起都不關列表，
+     沒選到地點列表就留著；點選候選或點外面才關（見全域 outsideTap） */
+  return entry;
 }
-$("searchBtn").addEventListener("click",doSearch);
-$("q").addEventListener("keydown",function(e){if(e.key==="Enter")doSearch();});
 
 /* map pan + tap-to-set in setup */
 var drag=null;

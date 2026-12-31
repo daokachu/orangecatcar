@@ -337,13 +337,12 @@
     border-radius:16px;padding:16px;font-size:18.5px;font-weight:900;min-height:56px;
     margin-top:10px;letter-spacing:.03em;
   }
-  #againBtn{background:#6b3a17;color:#fff7ea}
   #changeBtn{background:#fff;color:#6b3a17;border:2px solid #6b3a17}
 </style>
 </head>
 <body>
 <div id="shell">
-  <canvas id="map" aria-label="霧峰真實街道地圖"></canvas>
+  <canvas id="map" aria-label="真實街道地圖"></canvas>
 
   <div id="hud">
     <div class="pill" id="hudTimePill"><small>用時</small><span id="hudTime">--</span></div>
@@ -384,12 +383,12 @@
     <div class="stopRow" id="startRow">
       <div class="stopMain" id="startMain">
         <span class="stopBadge">起</span>
-        <input class="stopInput" id="startInput" type="text" inputmode="search" value="逗珈手咖啡"
-          placeholder="打字搜尋起始點，例如：霧峰國小" autocomplete="off" enterkeyhint="search"
+        <input class="stopInput" id="startInput" type="text" inputmode="search" value="台南火車站"
+          placeholder="打字搜尋起始點，例如：成功大學" autocomplete="off" enterkeyhint="search"
           aria-label="起始點：直接打字搜尋，點選候選設定">
         <span class="stopTag" id="startTag"></span>
       </div>
-      <button type="button" class="stopDel" id="startReset" aria-label="起始點回預設逗珈手咖啡">預設</button>
+      <button type="button" class="stopDel" id="startReset" aria-label="起始點回預設台南火車站">預設</button>
     </div>
     <div class="suggest" id="startSuggest"></div>
 
@@ -405,11 +404,11 @@
     <div id="lmCount"></div>
     <div id="lmList"></div>
 
-    <div id="destInfo">先在上方鎖定縣市（預設台中市），起點預設逗珈手咖啡，選好送達地點就可以出發。</div>
+    <div id="destInfo">先在上方鎖定縣市（預設台南市），起點預設台南火車站，選好送達地點就可以出發。</div>
 
     <div class="footRow">
       <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612310806<br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span></div>
+      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612310819<br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span></div>
     </div>
   </section>
 
@@ -446,11 +445,10 @@
         <div class="stat score"><b id="stScore">0</b><span>總分</span></div>
       </div>
       <div id="recBox"></div>
-      <button class="bigBtn" id="againBtn" type="button">再送一趟</button>
       <button class="bigBtn" id="changeBtn" type="button">改起點／送達點清單</button>
       <div class="footRow">
         <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612310806<br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
+        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 202612310819<br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
       </div>
     </div>
   </div>
@@ -459,7 +457,7 @@
 <script>
 (function(){
 "use strict";
-var VERSION="202612310806";
+var VERSION="202612310819";
 /* 全站累積遊戲次數（比照其他外掛）：開頁只讀 ?action=get，
    完整玩完一趟（跑到成績表）才 ?action=inc +1，回應格式 {count:N}。
    計數專案「橘貓逗尬車計數」（tivan 帳號）已部署，讀不到時顯示「待確認」，不假裝有數字。 */
@@ -534,7 +532,10 @@ var zoom=15;
 var MAX_STOPS=5;
 var stops=[null];               // [{name,lat,lng,x,y}|null] delivered in order
 var activeStop=0;               // stop being edited in setup
-var startPoint={name:START.name,lat:START.lat,lng:START.lng,x:0,y:0,city:"台中市"}; // selectable start, default shop
+var startPoint=(function(){var m=toM(22.99721,120.21258);
+  return{name:"台南火車站",lat:22.99721,lng:120.21258,x:m.x,y:m.y,city:"台南市"};})();
+/* selectable start，預設台南市的台南火車站（與 CITY_DEFAULT_START 台南市一致） */
+view={x:startPoint.x,y:startPoint.y};
 var activeTarget="stop";        // "start" | "stop": which point search / map tap edits
 var fieldSearches=[];           // 起點／送達點搜尋註冊表 {input,box,close}，宣告要在第一次掛搜尋前
 var picking=false;              // full-screen map-tap picking mode
@@ -755,6 +756,10 @@ function draw(){
     (function(px,py,color,label){upright(px,py,function(){drawPin(0,0,color,label);});})(p.x,p.y,pinColor,String(i+1));
   }
   ctx.restore();
+
+  /* 周邊地點指示牌（開始玩後）：車子 300 公尺內的地點浮現，超過就消失；
+     牌面永遠正向，畫在地圖之上、車子之下 */
+  if(mode==="count"||mode==="play")drawNearbySigns(cx,cy,rot,mpp);
 
   // car (heading-up in play, slight tilt while changing lane)
   if(mode!=="setup"){
@@ -1038,9 +1043,9 @@ function routeSummary(){
    Source: OpenStreetMap via Overpass (Taichung + Tainan, named places only,
    deduped; Wufeng night market added by hand as OSM lacks it). Stored as
    compact "name@lat,lng;..." strings, parsed lazily per category. */
-var LM_CITIES=["台中市","台南市"];
+var LM_CITIES=["台南市","台中市"]; /* 台南市在左、當預設 */
 var LM_CATS=["學校","公園","圖書館","夜市／市場","車站","醫院","廟宇","古蹟","景點"];
-var lockedCity="台中市"; /* 一開始就鎖定縣市（起始點上方的台中市／台南市）：搜尋候選、地標分類表、點地圖都只收這個縣市 */
+var lockedCity="台南市"; /* 一開始就鎖定縣市（起始點上方左邊台南市、右邊台中市，預設台南市）：搜尋候選、地標分類表、點地圖都只收這個縣市 */
 var CITY_DEFAULT_START={"台中市":{name:START.name,lat:START.lat,lng:START.lng},
   "台南市":{name:"台南火車站",lat:22.99721,lng:120.21258}};
 var lmCity=lockedCity,lmCat="學校",builtinCache={};
@@ -1062,6 +1067,174 @@ function allBuiltin(){
   });
   return out;
 }
+
+/* ---------- 周邊地點指示牌（開始玩後） ----------
+   車子 300 公尺內的內建地標（鎖定縣市、全分類）各立一支指示牌浮現，
+   開離超過 300 公尺就消失；每種分類一款：顏色＋單字徽記＋牌形都不同
+   （學／園／書／市／站／醫／廟／蹟／景）。牌面正向不跟地圖轉，
+   近的牌優先排版、重疊時往上疊高，車子與送達點號碼牌不被遮住。 */
+var SIGN_RADIUS=300;
+var SIGN_STYLES={
+  "學校":{color:"#1d4ed8",glyph:"學",shape:"round"},
+  "公園":{color:"#15803d",glyph:"園",shape:"oval"},
+  "圖書館":{color:"#6d28d9",glyph:"書",shape:"fold"},
+  "夜市／市場":{color:"#be185d",glyph:"市",shape:"lantern"},
+  "車站":{color:"#0f766e",glyph:"站",shape:"arrowR"},
+  "醫院":{color:"#b91c1c",glyph:"醫",shape:"cross"},
+  "廟宇":{color:"#c2410c",glyph:"廟",shape:"roof"},
+  "古蹟":{color:"#7c4a12",glyph:"蹟",shape:"plaque"},
+  "景點":{color:"#a16207",glyph:"景",shape:"arrowL"}
+};
+var signCacheCity=null,signPoints=[];
+function signPointsForCity(){
+  if(signCacheCity===lockedCity)return signPoints;
+  signCacheCity=lockedCity;signPoints=[];
+  LM_CATS.forEach(function(cat){
+    parseBuiltin(lockedCity,cat).forEach(function(lm){
+      var m=toM(lm.lat,lm.lng);
+      signPoints.push({name:lm.name,cat:cat,x:m.x,y:m.y});
+    });
+  });
+  return signPoints;
+}
+/* 牌形：x,y 為牌面左上角，w,h 為牌面寬高；每種分類一款 */
+function signBoardPath(shape,x,y,w,h){
+  ctx.beginPath();
+  if(shape==="oval"){           /* 公園：全圓角膠囊 */
+    ctx.roundRect(x,y,w,h,h/2);
+  }else if(shape==="lantern"){  /* 夜市／市場：燈籠牌，上下金邊在 drawSign 補 */
+    ctx.roundRect(x,y,w,h,10);
+  }else if(shape==="arrowR"){   /* 車站：右指方向牌 */
+    ctx.moveTo(x+7,y);ctx.lineTo(x+w-13,y);ctx.lineTo(x+w,y+h/2);
+    ctx.lineTo(x+w-13,y+h);ctx.lineTo(x+7,y+h);
+    ctx.quadraticCurveTo(x,y+h,x,y+h-7);ctx.lineTo(x,y+7);
+    ctx.quadraticCurveTo(x,y,x+7,y);
+  }else if(shape==="arrowL"){   /* 景點：左指方向牌 */
+    ctx.moveTo(x+w-7,y);ctx.lineTo(x+13,y);ctx.lineTo(x,y+h/2);
+    ctx.lineTo(x+13,y+h);ctx.lineTo(x+w-7,y+h);
+    ctx.quadraticCurveTo(x+w,y+h,x+w,y+h-7);ctx.lineTo(x+w,y+7);
+    ctx.quadraticCurveTo(x+w,y,x+w-7,y);
+  }else if(shape==="roof"){     /* 廟宇：屋頂形上緣 */
+    ctx.moveTo(x,y+9);ctx.lineTo(x+w*0.2,y+9);ctx.lineTo(x+w/2,y-4);
+    ctx.lineTo(x+w*0.8,y+9);ctx.lineTo(x+w,y+9);ctx.lineTo(x+w,y+h-7);
+    ctx.quadraticCurveTo(x+w,y+h,x+w-7,y+h);ctx.lineTo(x+7,y+h);
+    ctx.quadraticCurveTo(x,y+h,x,y+h-7);ctx.closePath();
+  }else if(shape==="fold"){     /* 圖書館：右上角摺頁 */
+    ctx.moveTo(x+5,y);ctx.lineTo(x+w-10,y);ctx.lineTo(x+w,y+10);
+    ctx.lineTo(x+w,y+h-5);ctx.quadraticCurveTo(x+w,y+h,x+w-5,y+h);
+    ctx.lineTo(x+5,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-5);
+    ctx.lineTo(x,y+5);ctx.quadraticCurveTo(x,y,x+5,y);
+  }else{                        /* 學校 round／醫院 cross／古蹟 plaque：方牌，細節在 drawSign 補 */
+    ctx.roundRect(x,y,w,h,shape==="round"?8:4);
+  }
+  ctx.closePath();
+}
+function drawSign(s){
+  var st=SIGN_STYLES[s.cat]||{color:"#6b3a17",glyph:"點",shape:"round"};
+  var boardBottom=s.sy-30-s.lift*31,boardTop=boardBottom-s.h,boardLeft=s.bx-s.w/2;
+  ctx.save();
+  ctx.globalAlpha=s.alpha;
+  /* 浮現：從下方一點點升起＋放大到定位（減少動態時直接出現） */
+  ctx.translate(s.sx,s.sy+s.rise);ctx.scale(s.scale,s.scale);ctx.translate(-s.sx,-s.sy);
+  /* 地面影子＋牌桿（牌面被螢幕邊緣推開時，桿頂加一支橫臂連到牌底） */
+  ctx.fillStyle="rgba(0,0,0,.28)";
+  ctx.beginPath();ctx.ellipse(s.sx,s.sy+2,10,3.5,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#4a2c14";ctx.lineWidth=3.4;ctx.lineCap="round";
+  ctx.beginPath();
+  ctx.moveTo(s.sx,s.sy);ctx.lineTo(s.sx,boardBottom);
+  if(Math.abs(s.bx-s.sx)>2)ctx.lineTo(s.bx,boardBottom);
+  ctx.stroke();
+  /* 牌面影子 */
+  ctx.save();ctx.translate(0,2.5);
+  signBoardPath(st.shape,boardLeft,boardTop,s.w,s.h);
+  ctx.fillStyle="rgba(0,0,0,.25)";ctx.fill();
+  ctx.restore();
+  /* 牌面 */
+  signBoardPath(st.shape,boardLeft,boardTop,s.w,s.h);
+  ctx.fillStyle=st.color;ctx.fill();
+  ctx.strokeStyle="#fff7ea";ctx.lineWidth=2.2;ctx.stroke();
+  if(st.shape==="plaque"){      /* 古蹟：雙線匾額框 */
+    ctx.beginPath();ctx.roundRect(boardLeft+3.5,boardTop+3.5,s.w-7,s.h-7,3);
+    ctx.strokeStyle="rgba(255,247,234,.8)";ctx.lineWidth=1.2;ctx.stroke();
+  }else if(st.shape==="lantern"){ /* 夜市／市場：上下金邊 */
+    ctx.strokeStyle="#ffd166";ctx.lineWidth=1.6;
+    ctx.beginPath();
+    ctx.moveTo(boardLeft+11,boardTop+4.5);ctx.lineTo(boardLeft+s.w-11,boardTop+4.5);
+    ctx.moveTo(boardLeft+11,boardTop+s.h-4.5);ctx.lineTo(boardLeft+s.w-11,boardTop+s.h-4.5);
+    ctx.stroke();
+  }else if(st.shape==="cross"){  /* 醫院：牌面右端白色十字 */
+    var px=boardLeft+s.w-11,py=boardTop+s.h/2;
+    ctx.strokeStyle="#fff7ea";ctx.lineWidth=2.6;ctx.lineCap="round";
+    ctx.beginPath();
+    ctx.moveTo(px-4,py);ctx.lineTo(px+4,py);
+    ctx.moveTo(px,py-4);ctx.lineTo(px,py+4);
+    ctx.stroke();
+  }
+  /* 分類徽記：白圓＋分類單字 */
+  var discX=boardLeft+s.padL-14,discY=boardTop+s.h/2;
+  ctx.fillStyle="#fff7ea";
+  ctx.beginPath();ctx.arc(discX,discY,10,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=st.color;
+  ctx.font="900 12.5px 'PingFang TC','Microsoft JhengHei',sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(st.glyph,discX,discY+0.5);
+  /* 地點名＋距離 */
+  ctx.fillStyle="#fff7ea";
+  ctx.font="900 13px 'PingFang TC','Microsoft JhengHei',sans-serif";
+  ctx.textAlign="left";
+  ctx.fillText(s.label,boardLeft+s.padL,boardTop+s.h/2+0.5);
+  ctx.fillStyle="rgba(255,247,234,.88)";
+  ctx.font="800 10px 'PingFang TC','Microsoft JhengHei',sans-serif";
+  ctx.fillText(s.distText,boardLeft+s.padL+s.nameW+6,boardTop+s.h/2+0.5);
+  ctx.restore();
+}
+function drawNearbySigns(cx,cy,rot,mpp){
+  var pts=signPointsForCity(),near=[],i,p,d;
+  for(i=0;i<pts.length;i++){
+    p=pts[i];d=distM(car,p);
+    if(d<=SIGN_RADIUS)near.push({name:p.name,cat:p.cat,x:p.x,y:p.y,d:d});
+  }
+  if(!near.length)return;
+  near.sort(function(a,b){return a.d-b.d;}); /* 近的優先排版 */
+  var cos=Math.cos(rot),sin=Math.sin(rot),placed=[];
+  near.forEach(function(s){
+    var px=(s.x-car.x)/mpp,py=-(s.y-car.y)/mpp;
+    s.sx=cx+px*cos-py*sin;s.sy=cy+px*sin+py*cos;
+    var st=SIGN_STYLES[s.cat]||{shape:"round"};
+    s.padL=(st.shape==="arrowL")?38:30;
+    var padR=(st.shape==="arrowR")?19:(st.shape==="cross"?22:9);
+    s.distText=Math.round(s.d)+"m";
+    ctx.font="800 10px 'PingFang TC','Microsoft JhengHei',sans-serif";
+    var distW=ctx.measureText(s.distText).width;
+    ctx.font="900 13px 'PingFang TC','Microsoft JhengHei',sans-serif";
+    s.label=s.name;
+    s.nameW=ctx.measureText(s.label).width;
+    while(s.nameW>128&&s.label.length>2){
+      s.label=s.label.slice(0,-1);
+      s.nameW=ctx.measureText(s.label+"…").width;
+    }
+    if(s.label!==s.name){s.label+="…";s.nameW=ctx.measureText(s.label).width;}
+    s.w=Math.ceil(s.padL+s.nameW+6+distW+padR);s.h=27;
+    s.bx=Math.max(s.w/2+4,Math.min(W-s.w/2-4,s.sx)); /* 牌面不超出螢幕左右 */
+    s.lift=0;
+    for(var lift=0;lift<=2;lift++){
+      var top=s.sy-30-lift*31-s.h-4,left=s.bx-s.w/2;
+      var hit=placed.some(function(r){
+        return left<r.x+r.w+3&&left+s.w+3>r.x&&top<r.y+r.h+3&&top+s.h+7>r.y;
+      });
+      s.lift=lift;
+      if(!hit)break;
+    }
+    placed.push({x:s.bx-s.w/2,y:s.sy-30-s.lift*31-s.h-4,w:s.w,h:s.h+4});
+    /* 300 公尺邊界內 12 公尺浮現（升起＋淡入），超過 300 直接不畫＝消失 */
+    var t=REDUCED_MOTION?1:Math.max(0,Math.min(1,(SIGN_RADIUS-s.d)/12));
+    s.alpha=t*t*(3-2*t);
+    s.rise=REDUCED_MOTION?0:(1-s.alpha)*12;
+    s.scale=REDUCED_MOTION?1:0.9+0.1*s.alpha;
+  });
+  for(i=near.length-1;i>=0;i--)drawSign(near[i]); /* 遠的先畫，近的在上面 */
+}
+
 function lmChip(label,count,sel,onClick){
   var b=document.createElement("button");
   b.type="button";b.className="chip"+(sel?" sel":"");
@@ -2525,8 +2698,7 @@ function startGame(){
   },650);
 }
 $("goBtn").addEventListener("click",startGame);
-/* 再送一趟 never auto-starts: back to standby/setup with the same route
-   ready, and the player presses 出發送豆 themselves to begin. */
+/* Back to standby/setup; never auto-starts. */
 function backToSetup(readyAgain){
   hideGoldAd();
   mode="setup";
@@ -2569,7 +2741,6 @@ $("endBtn").addEventListener("click",function(){
   $("countdown").style.display="none";
   finish(false,true); // 直接結算成績表
 });
-$("againBtn").addEventListener("click",function(){backToSetup(true);});
 $("changeBtn").addEventListener("click",function(){backToSetup(false);});
 
 function targetPoint(){
@@ -2817,10 +2988,10 @@ document.addEventListener("keyup",function(e){
   if(e.key===" "){kb.boost=false;applyControls();}
 });
 
-/* init: default destination so trial starts in one tap */
+/* init: 預設台南市，台南火車站 → 原林百貨，一按就能試玩 */
 loadPlayCount(); // 開頁只讀全站累積次數（?action=get），不 +1
 resize();
-setDest("霧峰農會",24.06462,120.69774,"台中市");
+setDest("原林百貨",22.99171,120.20253,"台南市");
 })();
 </script>
 </body>

@@ -98,7 +98,7 @@
     position:absolute;right:12px;z-index:9;display:none;
     bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     background:rgba(255,247,234,.94);color:#b45309;border:2px solid #b45309;
-    border-radius:999px;padding:9px 15px;font-size:14px;font-weight:900;
+    border-radius:999px;padding:9px 15px;font-size:16.1px;/* 提前結束字+15%(14->16.1) */font-weight:900;
     min-height:44px;cursor:pointer;font-family:inherit;
     box-shadow:0 2px 8px rgba(0,0,0,.25);
   }
@@ -108,12 +108,12 @@
     position:absolute;top:104px;left:12px;z-index:5;
     max-width:min(46%,252px);
     background:rgba(255,247,234,.94);border:2px solid #6b3a17;color:#6b3a17;
-    border-radius:20px;padding:6px 13px 6px 9px;font-weight:800;font-size:14px;
+    border-radius:20px;padding:6px 13px 6px 9px;font-weight:800;font-size:16.1px;/* 站點膠囊字+15%(14->16.1) */
     line-height:1.35;
     display:none;align-items:center;gap:6px;pointer-events:none;
     box-shadow:0 2px 8px rgba(0,0,0,.25);
   }
-  #arrowIcon{flex:none;display:inline-block;font-size:18px;line-height:1;transition:transform .12s linear}
+  #arrowIcon{flex:none;display:inline-block;font-size:20.7px;line-height:1;transition:transform .12s linear/* 箭頭同+15% */}
   #toast{
     position:absolute;top:66px;left:50%;transform:translate(-50%,-8px);z-index:30;
     background:rgba(43,26,16,.92);color:#ffe9c4;font-size:15px;font-weight:800;line-height:1.45;
@@ -410,7 +410,7 @@
     bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   }
   #playSoundBar .soundBtn{
-    flex:none;min-width:112px;min-height:40px;padding:7px 12px;font-size:13px;text-align:left;
+    flex:none;min-width:112px;min-height:40px;padding:7px 12px;font-size:14.95px;/* 左下三音效鈕字+15%(13->14.95) */text-align:left;
     background:rgba(255,247,234,.92);box-shadow:0 2px 8px rgba(0,0,0,.3);
   }
   #playSoundBar .soundBtn[aria-pressed="true"]{background:rgba(232,118,44,.95);color:#fff}
@@ -606,7 +606,7 @@
 
     <div class="footRow">
       <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701022019</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span></div>
+      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701022036</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span></div>
     </div>
   </section>
 
@@ -646,7 +646,7 @@
       <button class="bigBtn" id="changeBtn" type="button">回首頁，換新起訖點</button>
       <div class="footRow">
         <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701022019</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
+        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701022036</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
       </div>
     </div>
   </div>
@@ -655,7 +655,7 @@
 <script>
 (function(){
 "use strict";
-var VERSION="202701022019";
+var VERSION="202701022036";
 /* 頁尾版次一律由 VERSION 帶入，避免改版時頁尾寫死舊版次：
    程式已更新、頁尾還顯示舊版的實例。 */
 (function(){
@@ -4215,7 +4215,7 @@ function treasureAsJsonp(params,timeoutMs){
   });
 }
 function treasureAsNearby(lat,lng){
-  return treasureAsJsonp({action:"nearby",lat:lat,lng:lng},8000)
+  return treasureAsJsonp({action:"nearby",lat:lat,lng:lng},5000)
     .then(function(r){
       if(!r||r.ok!==true||!Array.isArray(r.boxes))
         throw new Error("as nearby bad response");
@@ -4230,7 +4230,10 @@ function mergeAsTreasureBoxes(list){
   var prev={};
   treasureBoxes.forEach(function(b){prev[b.slot]=b;});
   (list||[]).forEach(function(b){
-    var lat=Number(b&&b.lat),lng=Number(b&&b.lng);
+    /* 備援回應座標別名容錯：lat/lng 或 placedLat/placedLng 都認，
+       只認 lat/lng 時換欄位名寶盒就整顆被丟掉、不浮現。 */
+    var lat=Number(b&&(b.lat!==undefined&&b.lat!==null?b.lat:b.placedLat)),
+        lng=Number(b&&(b.lng!==undefined&&b.lng!==null?b.lng:b.placedLng));
     if(!isFinite(lat)||!isFinite(lng)||
        lat<21.8||lat>25.4||lng<119.9||lng>122.1)return;
     var token=b.openToken||b.revealToken||null;
@@ -4261,7 +4264,8 @@ function mergeAsTreasureBoxes(list){
     var slot=(b.slot!==undefined&&b.slot!==null)?b.slot:
       ("as-"+lat.toFixed(5)+"-"+lng.toFixed(5));
     var box=normalizeTreasureBox({slot:slot,name:"藏寶盒",
-      lat:lat,lng:lng,revealToken:b.revealToken||null,
+      lat:lat,lng:lng,placedLat:lat,placedLng:lng,
+      revealToken:b.revealToken||null,
       openToken:b.openToken||null,asOpenToken:token,
       asSourced:true,status:"active"},prev);
     box.seenAt=Date.now();
@@ -4278,22 +4282,48 @@ function mergeAsTreasureBoxes(list){
    點 403/423m）。所以備援同時查「車子本身位置」和「前方
    預查點」兩點，結果都併入；兩點接近（<50m）時只查一次。
    任一點失敗不影響另一點，兩點都失敗才退避 5 秒。 */
-function queryNearbyAsFallback(ll,carLl){
+/* 查詢世代：慢查詢不擋下一次（可同時在飛），但同區域已有更新
+   世代的回應併入後，舊世代晚到的回應直接丟棄，不讓舊 token／
+   舊狀態蓋掉新的。不同區域（設定頁預查訖點 vs 出發查起點）互不
+   丟棄，預查到的訖點寶盒不會被起點查詢洗掉。 */
+var treasureNearbyGen=0,treasureNearbyMerged=[];
+function treasureNearbyStale(gen,lat,lng){
+  var pt=toM(lat,lng);
+  for(var i=0;i<treasureNearbyMerged.length;i++){
+    var m=treasureNearbyMerged[i];
+    if(m.gen>gen&&Math.hypot(m.x-pt.x,m.y-pt.y)<450)return true;
+  }
+  return false;
+}
+function treasureNearbyMarkMerged(gen,lat,lng){
+  var pt=toM(lat,lng);
+  treasureNearbyMerged.push({gen:gen,x:pt.x,y:pt.y});
+  if(treasureNearbyMerged.length>24)
+    treasureNearbyMerged.splice(0,treasureNearbyMerged.length-24);
+}
+function queryNearbyAsFallback(ll,carLl,gen){
   var points=[ll];
   if(carLl){
     var a=toM(ll.lat,ll.lng),b=toM(carLl.lat,carLl.lng);
     if(Math.hypot(a.x-b.x,a.y-b.y)>=50)points.push(carLl);
   }
+  return queryNearbyAsPoints(points,gen);
+}
+function queryNearbyAsPoints(points,gen){
+  if(gen===undefined)gen=++treasureNearbyGen;
   var jobs=points.map(function(p){
     return treasureAsNearby(p.lat,p.lng).then(function(list){
-      mergeAsTreasureBoxes(list);
+      if(!treasureNearbyStale(gen,p.lat,p.lng)){
+        mergeAsTreasureBoxes(list);
+        treasureNearbyMarkMerged(gen,p.lat,p.lng);
+      }
       return true;
     }).catch(function(){return false;});
   });
   return Promise.all(jobs).then(function(results){
-    treasureNearbyLoading=false;
-    if(results.indexOf(true)<0)
-      treasureNearbyWaitUntil=Date.now()+5000;
+    if(results.indexOf(true)<0&&gen>=treasureNearbyGen)
+      treasureNearbyWaitUntil=Date.now()+1500; // 退避縮短:失敗1.5秒後就可再查
+    return results.indexOf(true)>=0;
   });
 }
 /* 備援開盒回應整理成跟後台 openTreasureBox 同形狀，開盒畫面
@@ -4338,7 +4368,8 @@ function treasureAsOpen(box,carLl){
     return treasureAsNearby(carLl.lat,carLl.lng).then(function(list){
       var best=null,bestD=1e12;
       list.forEach(function(b){
-        var lat=Number(b&&b.lat),lng=Number(b&&b.lng);
+        var lat=Number(b&&(b.lat!==undefined&&b.lat!==null?b.lat:b.placedLat)),
+            lng=Number(b&&(b.lng!==undefined&&b.lng!==null?b.lng:b.placedLng));
         if(!isFinite(lat)||!isFinite(lng)||!box.resolved)return;
         var pt=toM(lat,lng);
         var d=Math.hypot(pt.x-box.x,pt.y-box.y);
@@ -4393,54 +4424,29 @@ function loadTreasureBoxes(){
     }
   }).catch(function(){treasureLoading=false;});
 }
-/* 公開入口：客人開車時把車子位置送給後台，後台只回 300 公尺內
-   已啟動的寶盒，其他寶盒不下放。車子移動 100 公尺或每 4 秒
-   查一次（車速快時靠距離觸發），寶盒進浮現半徑不久就載到。 */
+/* 公開入口：客人開車時把車子位置送給後台，後台只回附近
+   已啟動的寶盒，其他寶盒不下放。查詢節奏（亞大美術館實例修正：
+   外部版直走 Apps Script nearby 實測延遲約 3.4 秒，舊節流停車
+   8 秒、失敗退避 5 秒、逾時 8 秒，車高速到達落在查詢空窗、
+   寶盒不浮現）：移動中約 1.8 秒、停車約 2 秒就重查，慢查詢
+   不擋下一次（世代丟棄同區域舊回應），force 跳過節流與退避，
+   逾時後台 3 秒／備援 5 秒，失敗退避只 1.5 秒。設定頁就先
+   預查起訖點附近寶盒，不等出發，開到訖點旁寶盒早已在清單。 */
 var TREASURE_QUERY_RADIUS=450;
 var treasureNearbyLoading=false,treasureNearbyAt=0,treasureNearbyPos=null;
 var treasureNearbyWaitUntil=0; // 被頻率上限擋下／連線失敗後的退避期限
-function queryNearbyTreasureBoxes(force){
-  /* 主人也查附近：主人全量清單 60 秒才重讀，剛在後台啟動的寶盒
-     （光復新村實例）若只等重讀，開車到旁邊還是看不到；附近查詢
-     每 4 秒／移動 100 公尺就回最新啟動狀態，併入清單即時浮現。 */
-  if(!window.fetch||location.protocol.indexOf("http")!==0)return;
-  if(mode!=="count"&&mode!=="play")return;
-  if(treasureNearbyLoading)return;
-  var now=Date.now();
-  /* 節流：兩次查詢至少隔 4 秒（車速快移動 100m 不到 1 秒，舊寫法
-     移動滿 100m 就立刻再查，會把後台全域頻率上限打滿、被擋後又
-     立刻重查，整段路寶盒都載不到——光復新村實例）。車幾乎沒動時
-     15 秒才重查一次，剛啟動的寶盒仍會自己浮現。force 只跳過
-     距離條件，不跳過退避。 */
-  if(now<treasureNearbyWaitUntil)return;
-  if(!force&&treasureNearbyPos){
-    var moved=distM(car,treasureNearbyPos);
-    if(now-treasureNearbyAt<2500)return;
-    if(moved<60&&now-treasureNearbyAt<8000)return;
-  }
-  treasureNearbyLoading=true;
-  treasureNearbyAt=now;
-  treasureNearbyPos={x:car.x,y:car.y};
-  /* 往車頭前方預查：車速最高 115m/s、查詢間隔 4 秒＝460 公尺，
-     後台只回查詢點 300 公尺內的盒；只查車子當下位置，寶盒進
-     浮現圈後要等下一次查詢才載入，載到時車已開過頭（光復新村
-     實例：車離寶盒 66m 截圖仍無寶盒）。查詢點往前挪最多
-     260 公尺先把前方寶盒載進清單，畫面仍是車子 300 公尺內
-     才浮現、80 公尺內才跳開盒，不提早露位置。停車時查車子
-     本身，剛啟動的盒在旁邊也查得到；倒數時先查前方路段。 */
-  var ahead=(mode==="count")?260:
-    Math.min(260,Math.max(0,(car.speed||0)*2.2));
-  var ll=toLatLng(car.x+Math.sin(car.heading)*ahead,
-                  car.y+Math.cos(car.heading)*ahead);
-  var carLl=toLatLng(car.x,car.y);
+var treasureNearbyInFlight=0;
+function queryTreasureAtPoint(ll,fallbackPoints,gen){
+  /* 單一查詢點：外部版直走備援；Muse 內後台優先，空清單／失敗
+     改走備援（理由同舊版註解：非主人空清單不可誤判成功）。 */
+  treasureNearbyInFlight++;treasureNearbyLoading=true;
+  function done(){treasureNearbyInFlight--;
+    treasureNearbyLoading=treasureNearbyInFlight>0;}
   if(TREASURE_EXTERNAL){
-    /* 外部版直接走 Apps Script 備援查車子＋前方兩點，不先等
-       後台 403／逾時，寶盒進 300 公尺圈就來得及浮現。 */
-    queryNearbyAsFallback(ll,carLl);
-    return;
+    return queryNearbyAsPoints(fallbackPoints,gen).then(done,done);
   }
-  treasureFetch("getNearbyTreasureBoxes",
-    {lat:ll.lat,lng:ll.lng,radiusM:TREASURE_QUERY_RADIUS},4000,
+  return treasureFetch("getNearbyTreasureBoxes",
+    {lat:ll.lat,lng:ll.lng,radiusM:TREASURE_QUERY_RADIUS},3000,
     function(data){
       var p=treasurePayload(data);
       return Array.isArray(p)||
@@ -4454,25 +4460,88 @@ function queryNearbyTreasureBoxes(force){
       return !b.status||b.status==="active"||b.status==="opened";
     }):null;
     if(usable&&usable.length){
-      mergeTreasureBoxes(usable);
-      treasureNearbyLoading=false;
+      if(!treasureNearbyStale(gen,ll.lat,ll.lng)){
+        mergeTreasureBoxes(usable);
+        treasureNearbyMarkMerged(gen,ll.lat,ll.lng);
+      }
       return;
     }
-    /* 後台回 ok:false（頻率上限等），或回成功但空清單（公開版
-       HTML 放 GitHub 等外部託管時，非主人身分後台回 200 空清單，
-       亞大美術館寶盒實例：空清單誤判成功就永遠不走備援、寶盒
-       浮現不了，同公告牌 bug）：空清單視同失敗，改走 Apps
-       Script 公開備援查附近寶盒。查詢點往前預查 260 公尺、後台
-       半徑 450，空清單也可能是真的附近沒盒，走備援（300 公尺）
-       多查一次無妨；備援只併入不移除，已有非空好資料不降級。
-       備援也失敗才退避（見 queryNearbyAsFallback）。 */
-    return queryNearbyAsFallback(ll,carLl);
+    return queryNearbyAsPoints(fallbackPoints,gen);
   },function(){
-    /* 後台通道失敗／逾時（公開版 HTML 跨站呼叫被擋 403 等）：
-       改走 Apps Script JSONP 備援，寶盒照樣浮現。 */
-    return queryNearbyAsFallback(ll,carLl);
-  });
+    return queryNearbyAsPoints(fallbackPoints,gen);
+  }).then(done,done);
 }
+function queryNearbyTreasureBoxes(force){
+  if(location.protocol.indexOf("http")!==0)return;
+  if(mode!=="count"&&mode!=="play")return;
+  var now=Date.now();
+  /* force（出發倒數）跳過節流與退避立刻查；一般查詢移動中
+     1.8 秒、停車 2 秒一查，不再有停車 8 秒空窗。慢查詢還在飛
+     也不擋下一次，舊回應由世代機制丟棄。 */
+  if(!force){
+    if(now<treasureNearbyWaitUntil)return;
+    var interval=(car.speed>3)?1800:2000;
+    if(treasureNearbyAt&&now-treasureNearbyAt<interval)return;
+  }
+  treasureNearbyAt=now;
+  treasureNearbyPos={x:car.x,y:car.y};
+  /* 往車頭前方預查最多 260 公尺先把前方寶盒載進清單，畫面仍是
+     車子 300 公尺內才浮現、80 公尺內才跳開盒；備援同時查車子
+     本身與前方兩點（備援半徑 300，只查前方會漏車旁的盒）。 */
+  var ahead=(mode==="count")?260:
+    Math.min(260,Math.max(0,(car.speed||0)*2.2));
+  var ll=toLatLng(car.x+Math.sin(car.heading)*ahead,
+                  car.y+Math.cos(car.heading)*ahead);
+  var carLl=toLatLng(car.x,car.y);
+  var points=[ll];
+  if(ahead>=50)points.push(carLl);
+  queryTreasureAtPoint(ll,points,++treasureNearbyGen);
+}
+/* 設定頁預查：起點、訖點（最後一站）與路線起訖附近的寶盒先
+   載入清單，不等出發才查；起訖換了立刻 force 重查（跳退避），
+   同一組起訖每 20 秒補查一次（剛啟動的盒也跟得上）。預查只
+   併入清單，設定頁地圖仍不畫寶盒、不外露位置。 */
+var treasureSetupSig="",treasureSetupAt=0;
+function prefetchTreasureSetup(){
+  if(location.protocol.indexOf("http")!==0)return;
+  if(mode!=="setup")return;
+  var pts=[];
+  function add(lat,lng){
+    if(!isFinite(lat)||!isFinite(lng))return;
+    var m=toM(lat,lng);
+    for(var i=0;i<pts.length;i++){
+      var q=toM(pts[i].lat,pts[i].lng);
+      if(Math.hypot(m.x-q.x,m.y-q.y)<50)return;
+    }
+    pts.push({lat:lat,lng:lng});
+  }
+  if(startPoint)add(startPoint.lat,startPoint.lng);
+  var filled=stops.filter(Boolean);
+  if(filled.length)add(filled[filled.length-1].lat,
+                       filled[filled.length-1].lng);
+  if(route&&routeState==="ok"&&route.pts.length){
+    var a=toLatLng(route.pts[0].x,route.pts[0].y);
+    var b=toLatLng(route.pts[route.pts.length-1].x,
+                   route.pts[route.pts.length-1].y);
+    add(a.lat,a.lng);add(b.lat,b.lng);
+  }
+  if(!pts.length)return;
+  var sig=pts.map(function(p){
+    return p.lat.toFixed(5)+","+p.lng.toFixed(5);}).join(";");
+  var now=Date.now(),changed=(sig!==treasureSetupSig);
+  if(!changed&&now-treasureSetupAt<20000)return;
+  if(!changed&&now<treasureNearbyWaitUntil)return;
+  treasureSetupSig=sig;treasureSetupAt=now;
+  var gen=++treasureNearbyGen;
+  pts.forEach(function(p){queryTreasureAtPoint(p,[p],gen);});
+}
+/* 查詢節奏保底計時器：倒數／停車／rAF 被節流時也照節奏重查，
+   設定頁則檢查起訖有沒有換、要不要預查。 */
+setInterval(function(){
+  if(document.hidden)return;
+  if(mode==="setup")prefetchTreasureSetup();
+  else if(mode==="count"||mode==="play")queryNearbyTreasureBoxes();
+},1000);
 /* 與地標表試用版一致：開頁讀一次，之後每 60 秒自動重讀，
    回到頁面（切回分頁／視窗聚焦／上一頁返回）也馬上重讀，
    後台新啟動或取消啟動的寶盒不用重開頁就會跟上。 */
@@ -6019,6 +6088,7 @@ if(!applyWufengRandom()){
   stops=[null];activeStop=0;activeTarget="stop";
   setDest("原林百貨",22.99171,120.20253,"台南市");
 }
+prefetchTreasureSetup(); // 設定頁就預查起訖附近寶盒，不等出發
 updateCollectLabels(); /* HUD／成績標籤跟預設模式（趣霧峰）一致 */
 })();
 </script>

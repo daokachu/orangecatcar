@@ -596,7 +596,7 @@
 
     <div class="footRow">
       <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021945</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span></div>
+      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021953</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span></div>
     </div>
   </section>
 
@@ -636,7 +636,7 @@
       <button class="bigBtn" id="changeBtn" type="button">回首頁，換新起訖點</button>
       <div class="footRow">
         <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021945</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
+        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021953</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
       </div>
     </div>
   </div>
@@ -645,7 +645,7 @@
 <script>
 (function(){
 "use strict";
-var VERSION="202701021945";
+var VERSION="202701021953";
 /* 頁尾版次一律由 VERSION 帶入，避免改版時頁尾寫死舊版次：
    程式已更新、頁尾還顯示舊版的實例。 */
 (function(){
@@ -4245,14 +4245,30 @@ function mergeAsTreasureBoxes(list){
   resolveTreasureBoxes();draw();
 }
 /* 附近查詢後台失敗時的備援：查到併入清單；備援也失敗才退避
-   5 秒，避免兩條通道都掛時狂打。 */
-function queryNearbyAsFallback(ll){
-  return treasureAsNearby(ll.lat,ll.lng).then(function(list){
-    mergeAsTreasureBoxes(list);
+   5 秒，避免兩條通道都掛時狂打。
+   備援 nearby 半徑只有 300 公尺（後台 450），查詢點往車頭前挪
+   最多 260 公尺時，車旁 187 公尺的寶盒距前方查詢點可達
+   403 公尺以上，備援回空清單、寶盒永遠不浮現（亞大美術館
+   實例：車在美術館、寶盒放置點距車 187m，前方預查點距放置
+   點 403/423m）。所以備援同時查「車子本身位置」和「前方
+   預查點」兩點，結果都併入；兩點接近（<50m）時只查一次。
+   任一點失敗不影響另一點，兩點都失敗才退避 5 秒。 */
+function queryNearbyAsFallback(ll,carLl){
+  var points=[ll];
+  if(carLl){
+    var a=toM(ll.lat,ll.lng),b=toM(carLl.lat,carLl.lng);
+    if(Math.hypot(a.x-b.x,a.y-b.y)>=50)points.push(carLl);
+  }
+  var jobs=points.map(function(p){
+    return treasureAsNearby(p.lat,p.lng).then(function(list){
+      mergeAsTreasureBoxes(list);
+      return true;
+    }).catch(function(){return false;});
+  });
+  return Promise.all(jobs).then(function(results){
     treasureNearbyLoading=false;
-  }).catch(function(){
-    treasureNearbyLoading=false;
-    treasureNearbyWaitUntil=Date.now()+5000;
+    if(results.indexOf(true)<0)
+      treasureNearbyWaitUntil=Date.now()+5000;
   });
 }
 /* 備援開盒回應整理成跟後台 openTreasureBox 同形狀，開盒畫面
@@ -4390,6 +4406,7 @@ function queryNearbyTreasureBoxes(force){
     Math.min(260,Math.max(0,(car.speed||0)*2.2));
   var ll=toLatLng(car.x+Math.sin(car.heading)*ahead,
                   car.y+Math.cos(car.heading)*ahead);
+  var carLl=toLatLng(car.x,car.y);
   treasureFetch("getNearbyTreasureBoxes",
     {lat:ll.lat,lng:ll.lng,radiusM:TREASURE_QUERY_RADIUS},4000,
     function(data){
@@ -4417,11 +4434,11 @@ function queryNearbyTreasureBoxes(force){
        半徑 450，空清單也可能是真的附近沒盒，走備援（300 公尺）
        多查一次無妨；備援只併入不移除，已有非空好資料不降級。
        備援也失敗才退避（見 queryNearbyAsFallback）。 */
-    return queryNearbyAsFallback(ll);
+    return queryNearbyAsFallback(ll,carLl);
   },function(){
     /* 後台通道失敗／逾時（公開版 HTML 跨站呼叫被擋 403 等）：
        改走 Apps Script JSONP 備援，寶盒照樣浮現。 */
-    return queryNearbyAsFallback(ll);
+    return queryNearbyAsFallback(ll,carLl);
   });
 }
 /* 與地標表試用版一致：開頁讀一次，之後每 60 秒自動重讀，

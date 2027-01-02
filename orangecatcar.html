@@ -534,7 +534,7 @@
 
     <div class="footRow">
       <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021904</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span></div>
+      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021932</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span></div>
     </div>
   </section>
 
@@ -574,7 +574,7 @@
       <button class="bigBtn" id="changeBtn" type="button">回首頁，換新起訖點</button>
       <div class="footRow">
         <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021904</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
+        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021932</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
       </div>
     </div>
   </div>
@@ -583,7 +583,7 @@
 <script>
 (function(){
 "use strict";
-var VERSION="202701021904";
+var VERSION="202701021932";
 /* 頁尾版次一律由 VERSION 帶入，避免改版時頁尾寫死舊版次：
    程式已更新、頁尾還顯示舊版的實例。 */
 (function(){
@@ -4345,8 +4345,9 @@ window.addEventListener("focus",loadTreasureBoxes);
 window.addEventListener("pageshow",loadTreasureBoxes);
 /* ---------- 公告牌（後台第 5 區區塊三・活動看板） ----------
    公開資訊、不用保密，讀取比照地標表雙通路：先讀後台
-   getActiveBillboards，失敗／逾時（公開版 HTML 放 GitHub 等外部
-   託管時跨站呼叫後台會被擋 403）改讀 Google 試算表
+   getActiveBillboards，失敗／逾時／回傳空清單（公開版 HTML 放
+   GitHub 等外部託管時跨站呼叫後台會被擋 403，或非主人身分
+   回 200 空清單）改讀 Google 試算表
    「橘貓逗尬車地標表」的「公告牌」分頁備份（A1 一格 JSON 字串，
    gviz JSONP 跨網域讀，公開版也讀得到），兩邊都失敗才保留
    現有清單（第一次就讀不到則沒有牌）。開頁讀一次、之後每 60 秒
@@ -4411,19 +4412,27 @@ function applyBillboards(list,kind){
   billboardSourceKind=kind;
   draw();
 }
-/* 第一通路：後台 getActiveBillboards。成功套用回 true；抓不到／
-   逾時／回傳異常回 false，交給第二通路，不清現有資料。 */
+/* 第一通路：後台 getActiveBillboards。成功且清單非空才套用回
+   true；抓不到／逾時／回傳異常／回傳成功但空清單都回 false，
+   交給第二通路，不清現有資料。空清單不可當成功：公開版／非
+   主人身分呼叫後台可能回 200 但 billboards 為空，若照套用會把
+   來源鎖定 backend、之後永遠保留不降級、永不讀試算表備援，
+   公告牌永遠空（試算表明明有啟用中的牌）。 */
 function loadBillboardsFromBackend(){
   if(!window.fetch||location.protocol.indexOf("http")!==0)
     return Promise.resolve(false);
   return treasureFetch("getActiveBillboards",{},6000,function(data){
     var p=treasurePayload(data);
-    return Array.isArray(p)||!!(p&&Array.isArray(p.billboards));
+    var list=Array.isArray(p)?p:(p&&p.billboards);
+    return Array.isArray(list)&&list.length>0;
   }).then(function(data){
     var p=treasurePayload(data);
     var list=Array.isArray(p)?p:((p&&p.billboards)||[]);
+    if(!list.length)return false;
     applyBillboards(list,"backend");
-    return true;
+    /* 套用後全被過濾掉（過期／座標異常）等同沒拿到可用資料，
+       回 false 改讀試算表備援，不要鎖定空的 backend 來源。 */
+    return billboards.length>0;
   }).catch(function(){return false;});
 }
 /* 第二通路：Google 試算表「橘貓逗尬車地標表」（LANDMARK_SHEET_ID，
@@ -4472,11 +4481,13 @@ function loadBillboards(){
   billboardLoading=true;
   loadBillboardsFromBackend().then(function(ok){
     if(ok)return true;
-    /* 後台這次失敗、但手上已有後台好資料：比照地標表保留不降級
-       （試算表備份可能舊一點，換過去會讓剛啟用的牌先消失又回來），
-       等下次重讀；還沒抓到後台資料（公開版後台被擋）才讀試算表，
-       下次重讀後台通了自動換回後台。兩邊都失敗保留現有／空。 */
-    if(billboardSourceKind==="backend")return true;
+    /* 後台這次失敗（或回空清單）、但手上已有後台非空好資料：
+       比照地標表保留不降級（試算表備份可能舊一點，換過去會讓
+       剛啟用的牌先消失又回來），等下次重讀；手上沒有非空好
+       資料（還沒抓到、或來源雖是 backend 但清單是空的）一律
+       改讀試算表備援，下次重讀後台通了自動換回後台。兩邊都
+       失敗保留現有／空。 */
+    if(billboardSourceKind==="backend"&&billboards.length>0)return true;
     return loadBillboardsFromSheet();
   }).then(function(){
     billboardLoading=false;

@@ -8,18 +8,18 @@
 <title>橘貓逗尬車</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0}
+  html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
   body{
     font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
     background:#2b1a10;color:#2b1a10;
-    /* 字級依畫面寬度等比：--u = 畫面寬的 1%（上限 540px 殼寬）。
-       舊版手機截圖（921px 寬）量測字高佔寬比例：標題 7.06%、
-       出發送豆 5.32%、音效鈕 4.02%、範圍鈕 4.34%、起始/送達
-       標題 3.91%、送達點名 4.45%、新增送達 4.23%、點地圖選點
-       4.34%、上方膠囊高 14.4%。固定 px 在較寬的手機瀏覽器
-       （CSS 寬約 489）相對縮小約三成，就是「字變小」的由來；
-       改等比後任何手機寬度都維持舊比例。規約按鈕維持小字。 */
-    --u:calc(min(100vw,540px)/100);
+    /* 字級固定＋上限（2027-01-02 主人定案）：--u = 畫面寬的 1%，
+       但上限 390px（iPhone 寬）。390px 以上（含主人 Android）
+       字級固定不隨寬度等比放大，兩邊手機字大小一致、版面不跑；
+       390px 以下才等比縮小避免擠爆。iPhone（390）維持原字級不變。
+       舊截圖（921px 寬）標題字高 66px＝寬的 7.17%，新版 Android
+       截圖 82px＝8.90% 過大；加上限後 Android 回到舊比例附近。
+       text-size-adjust:100% 防 Android 瀏覽器自動放大文字。 */
+    --u:calc(min(100vw,390px)/100);
   }
   #shell{
     position:relative;max-width:540px;margin:0 auto;
@@ -72,7 +72,7 @@
     display:inline-block;font-size:12.5px;font-weight:900;letter-spacing:.16em;
     color:#fff7ea;background:#3f7a2e;border-radius:999px;padding:4px 12px;
   }
-  #rulesPanel h2{font-size:clamp(23px,6vw,28px);font-weight:900;line-height:1.3;margin:7px 0 6px}
+  #rulesPanel h2{font-size:clamp(23px,calc(var(--u)*6),28px);font-weight:900;line-height:1.3;margin:7px 0 6px}
   #rulesPanel h2 .cat{color:#e8762c}
   #rulesIntro{font-size:15px;font-weight:700;line-height:1.6;color:#6b4a1f;margin:0 0 6px}
   .rulesList{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
@@ -155,14 +155,14 @@
     box-shadow:0 14px 44px rgba(0,0,0,.45);
   }
   #treasurePanel .tTag{font-size:13px;font-weight:900;letter-spacing:.18em;color:#9a6a00}
-  #treasurePanel h2{font-size:clamp(22px,6vw,28px);font-weight:900;line-height:1.3;margin:4px 0 2px}
+  #treasurePanel h2{font-size:clamp(22px,calc(var(--u)*6),28px);font-weight:900;line-height:1.3;margin:4px 0 2px}
   #treasurePanel .tLoc{font-size:14px;font-weight:800;color:#7a5200}
   #treasureChestSvg{width:170px;height:auto;margin:10px auto 2px;display:block}
   #treasureChestSvg .lid{transform-origin:22px 62px;transition:transform .55s cubic-bezier(.2,1.4,.4,1)}
   #treasureOverlay.opened #treasureChestSvg .lid{transform:rotate(-34deg)}
   #treasureOverlay.drawing #treasureChestSvg{animation:tShake .12s infinite alternate}
   @keyframes tShake{from{transform:rotate(-2.2deg)}to{transform:rotate(2.2deg)}}
-  #treasurePrize{font-size:clamp(24px,7vw,32px);font-weight:900;line-height:1.35;color:#b45309;min-height:1.35em;margin-top:4px}
+  #treasurePrize{font-size:clamp(24px,calc(var(--u)*7),32px);font-weight:900;line-height:1.35;color:#b45309;min-height:1.35em;margin-top:4px}
   /* 得獎畫面大字顯示寶盒隨機三碼（藍色，與後台比對清單同色）：
      開盒前不顯示，中獎才出現，兌換時與手機末三碼兩個一起核對 */
   #treasureRandomCode{
@@ -606,7 +606,7 @@
 
     <div class="footRow">
       <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701022056</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span><br><span class="treasureDiagText">寶盒查詢：尚未查詢</span></div>
+      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701022146</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span><br><span class="treasureDiagText">寶盒查詢：尚未查詢</span></div>
     </div>
   </section>
 
@@ -646,7 +646,7 @@
       <button class="bigBtn" id="changeBtn" type="button">回首頁，換新起訖點</button>
       <div class="footRow">
         <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701022056</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span><br><span class="playCountText">全站累積遊戲次數：待確認</span><br><span class="treasureDiagText">寶盒查詢：尚未查詢</span></div>
+        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701022146</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span><br><span class="playCountText">全站累積遊戲次數：待確認</span><br><span class="treasureDiagText">寶盒查詢：尚未查詢</span></div>
       </div>
     </div>
   </div>
@@ -655,7 +655,7 @@
 <script>
 (function(){
 "use strict";
-var VERSION="202701022056";
+var VERSION="202701022146";
 /* 頁尾版次一律由 VERSION 帶入，避免改版時頁尾寫死舊版次：
    程式已更新、頁尾還顯示舊版的實例。 */
 (function(){

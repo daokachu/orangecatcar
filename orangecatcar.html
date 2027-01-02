@@ -534,7 +534,7 @@
 
     <div class="footRow">
       <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021428</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span></div>
+      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021904</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span></div>
     </div>
   </section>
 
@@ -574,7 +574,7 @@
       <button class="bigBtn" id="changeBtn" type="button">回首頁，換新起訖點</button>
       <div class="footRow">
         <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021428</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
+        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021904</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
       </div>
     </div>
   </div>
@@ -583,7 +583,7 @@
 <script>
 (function(){
 "use strict";
-var VERSION="202701021428";
+var VERSION="202701021904";
 /* 頁尾版次一律由 VERSION 帶入，避免改版時頁尾寫死舊版次：
    程式已更新、頁尾還顯示舊版的實例。 */
 (function(){
@@ -3705,7 +3705,14 @@ function updateDriveSound(){
    開盒抽獎照後台第 5 區區塊 0 藏寶盒專用獎品與機率（與第一區
    滿額遊戲各自獨立）：按下後呼叫後台 openTreasureBox 真抽獎，
    獎品與打開時間記錄在後台、只能開一次。
-   這頁不另做獎品表或機率，連不到後台就不假抽、寶盒維持未開。 */
+   這頁不另做獎品表或機率，連不到後台就不假抽、寶盒維持未開。
+   公開備援（比照地標／公告牌雙通路）：nearby／open／redeem 先走
+   後台，失敗／逾時（公開版 HTML 放 GitHub 跨站呼叫後台被擋 403）
+   改走 Apps Script JSONP 公開 endpoint（狀態存私人試算表、與後台
+   同步），客人玩公開版寶盒照樣浮現、開盒、記錄末三碼；備援只回
+   車子附近寶盒的放置點與短期 token，不回名稱／位置／代碼，
+   開盒後才給獎品與隨機碼。後台明確回已打開（帶獎品）不走備援
+   重複開。 */
 var treasureBoxes=[]; // {slot,name,location,lat,lng,x,y,resolved,opened,triedNominatim}
 var treasureOpenedNames=[];
 var treasureOwner=false; // getState 確認是主人（全量清單）；開車時主人也查附近，剛啟動的盒才即時浮現
@@ -3922,6 +3929,10 @@ function normalizeTreasureBox(b,prev){
       (same?p.offsetDist:null),
     claimToken:b.claimToken||(same?p.claimToken:null),
     revealToken:b.revealToken||b.openToken||(same?p.revealToken:null),
+    openToken:b.openToken||(same?p.openToken:null),
+    asOpenToken:b.asOpenToken||(same?p.asOpenToken:null),
+    asSourced:!!(b.asSourced||(same&&p.asSourced)),
+    asClaim:!!(same&&p.asClaim),
     anchorLat:designated?designated.lat:(same?p.anchorLat:null),
     anchorLng:designated?designated.lng:(same?p.anchorLng:null),
     anchorX:same?p.anchorX:null,anchorY:same?p.anchorY:null,
@@ -4044,7 +4055,7 @@ function treasureFetch(action,args,timeoutMs,validate){
          回應必帶 ok／boxes／treasureBoxes／data 其中之一。 */
       var shaped=data&&(typeof data.ok==="boolean"||data.boxes||
         data.treasureBoxes||data.data||data.landmarks||
-        data.isOwner!==undefined);
+        data.billboards||data.isOwner!==undefined);
       if(!shaped||(validate&&!validate(data)))
         throw new Error("treasure bad shape");
       treasureUrlIdx=i%TREASURE_ACTION_URLS.length;
@@ -4062,6 +4073,176 @@ function treasureFetch(action,args,timeoutMs,validate){
    不拆包裝會把外層 ok 當結果（開盒獎品讀不到、附近清單讀錯層）。 */
 function treasurePayload(data){
   return data&&data.data!==undefined?data.data:data;
+}
+/* ---------- 藏寶盒公開備援（Apps Script JSONP） ----------
+   後台通道失敗／逾時時改走這條（公開版 HTML 跨站呼叫後台被擋
+   403 時靠它）：nearby 只回車子附近寶盒的放置點與 token
+   {lat,lng,revealToken,openToken}，不回名稱／位置／隨機碼；
+   open 帶車子位置＋token 真抽獎，回 {prize,boxName,boxCode,
+   claimToken,slot}；redeem 帶 claimToken＋手機末三碼記錄。
+   狀態存 daokachu 私人試算表、與後台同步，不放公開地標表。 */
+var TREASURE_AS_URL="https://script.google.com/macros/s/AKfycbwOW9s2Ran2lCCKdvUuVipnn2ps-d5nxY2nxLQXxOHaYE3s124buCmpmuuPQXQe9XC2zA/exec";
+var treasureAsSeq=0;
+function treasureAsJsonp(params,timeoutMs){
+  return new Promise(function(resolve,reject){
+    var cb="__daokachu_tb_"+Date.now()+"_"+(++treasureAsSeq);
+    var script=document.createElement("script"),done=false;
+    var timer=setTimeout(function(){finish(new Error("as timeout"));},
+      timeoutMs||10000);
+    function finish(err,data){
+      if(done)return;
+      done=true;clearTimeout(timer);
+      try{delete window[cb];}catch(e){window[cb]=undefined;}
+      if(script.parentNode)script.parentNode.removeChild(script);
+      if(err)reject(err);else resolve(data);
+    }
+    window[cb]=function(data){finish(null,data);};
+    script.onerror=function(){finish(new Error("as load error"));};
+    var qs=Object.keys(params).map(function(k){
+      return encodeURIComponent(k)+"="+
+        encodeURIComponent(params[k]==null?"":params[k]);
+    }).join("&");
+    script.src=TREASURE_AS_URL+"?"+qs+"&callback="+cb+"&_="+Date.now();
+    document.head.appendChild(script);
+  });
+}
+function treasureAsNearby(lat,lng){
+  return treasureAsJsonp({action:"nearby",lat:lat,lng:lng},8000)
+    .then(function(r){
+      if(!r||r.ok!==true||!Array.isArray(r.boxes))
+        throw new Error("as nearby bad response");
+      return r.boxes;
+    });
+}
+/* 備援查到的寶盒併入清單：放置點跟已知寶盒重合（30 公尺內，
+   或落在已知寶盒指定景點 110 公尺內）就只補 token、不重複畫一顆；
+   新寶盒用放置點座標當合成格位（備援不給格位／名稱，開盒回應
+   才給真格位與含碼名稱），名稱先用「藏寶盒」不外露。 */
+function mergeAsTreasureBoxes(list){
+  var prev={};
+  treasureBoxes.forEach(function(b){prev[b.slot]=b;});
+  (list||[]).forEach(function(b){
+    var lat=Number(b&&b.lat),lng=Number(b&&b.lng);
+    if(!isFinite(lat)||!isFinite(lng)||
+       lat<21.8||lat>25.4||lng<119.9||lng>122.1)return;
+    var token=b.openToken||b.revealToken||null;
+    var pt=toM(lat,lng),exist=null;
+    for(var i=0;i<treasureBoxes.length;i++){
+      var x=treasureBoxes[i],xp=null;
+      if(isFinite(x.posLat)&&isFinite(x.posLng))xp=toM(x.posLat,x.posLng);
+      else if(x.resolved)xp={x:x.x,y:x.y};
+      if(xp&&Math.hypot(xp.x-pt.x,xp.y-pt.y)<30){exist=x;break;}
+      if(isFinite(x.anchorLat)&&isFinite(x.anchorLng)){
+        var ap=toM(x.anchorLat,x.anchorLng);
+        if(Math.hypot(ap.x-pt.x,ap.y-pt.y)<110){exist=x;break;}
+      }
+    }
+    if(exist){
+      if(token)exist.asOpenToken=token;
+      if(b.revealToken)exist.revealToken=b.revealToken;
+      /* 已知寶盒還只有指定景點、沒實際放置點：備援給的就是實際
+         放置點，換過去浮現／開盒距離才準，不再種子偏移。 */
+      if(!exist.serverPos){
+        exist.serverPos=true;exist.posLat=lat;exist.posLng=lng;
+        exist.resolved=false;
+      }
+      exist.seenAt=Date.now();
+      return;
+    }
+    if(b.status==="opened"||b.openedAt)return; // 別人開過的不新增
+    var slot=(b.slot!==undefined&&b.slot!==null)?b.slot:
+      ("as-"+lat.toFixed(5)+"-"+lng.toFixed(5));
+    var box=normalizeTreasureBox({slot:slot,name:"藏寶盒",
+      lat:lat,lng:lng,revealToken:b.revealToken||null,
+      openToken:b.openToken||null,asOpenToken:token,
+      asSourced:true,status:"active"},prev);
+    box.seenAt=Date.now();
+    treasureBoxes.push(box);prev[slot]=box;
+  });
+  resolveTreasureBoxes();draw();
+}
+/* 附近查詢後台失敗時的備援：查到併入清單；備援也失敗才退避
+   5 秒，避免兩條通道都掛時狂打。 */
+function queryNearbyAsFallback(ll){
+  return treasureAsNearby(ll.lat,ll.lng).then(function(list){
+    mergeAsTreasureBoxes(list);
+    treasureNearbyLoading=false;
+  }).catch(function(){
+    treasureNearbyLoading=false;
+    treasureNearbyWaitUntil=Date.now()+5000;
+  });
+}
+/* 備援開盒回應整理成跟後台 openTreasureBox 同形狀，開盒畫面
+   共用同一套顯示；prize 可能是獎品名字串或 {name,value}。 */
+function mapAsTreasureOpenResult(r){
+  if(!r||typeof r.ok!=="boolean")
+    throw new Error("as open bad response");
+  var prizeName=null,prizeValue=0;
+  if(typeof r.prize==="string"){
+    prizeName=r.prize;
+    prizeValue=(r.prize&&r.prize!=="銘謝惠顧")?1:0;
+  }else if(r.prize&&typeof r.prize==="object"){
+    prizeName=r.prize.name||r.prize.prizeName||null;
+    prizeValue=Number(r.prize.value||r.prize.prizeValue||0)||
+      ((prizeName&&prizeName!=="銘謝惠顧")?1:0);
+  }
+  if(r.prizeName){
+    prizeName=r.prizeName;
+    prizeValue=Number(r.prizeValue||0)||prizeValue;
+  }
+  return{ok:r.ok,prizeName:prizeName,prizeValue:prizeValue,
+    boxName:r.boxName||null,boxCode:r.boxCode||null,
+    claimToken:r.claimToken||null,
+    slot:(r.slot!==undefined?r.slot:null),
+    location:r.location||null,openedAt:r.openedAt||null,
+    message:r.message||(r.ok?null:"這個寶盒現在不能打開。"),
+    asChannel:true};
+}
+function treasureAsOpen(box,carLl){
+  function attempt(token){
+    return treasureAsJsonp({action:"open",lat:carLl.lat,
+      lng:carLl.lng,token:token},12000)
+      .then(mapAsTreasureOpenResult);
+  }
+  var token=box.asOpenToken||box.openToken||null;
+  var first=token?attempt(token):Promise.resolve(null);
+  return first.then(function(r){
+    if(r&&r.ok)return r;
+    /* 手上 token 失效（或本來就沒有）：重查附近拿新 token，
+       對到同一顆寶盒（200 公尺內最近）再試一次；拿不到就回
+       第一次的結果，不假抽。 */
+    return treasureAsNearby(carLl.lat,carLl.lng).then(function(list){
+      var best=null,bestD=1e12;
+      list.forEach(function(b){
+        var lat=Number(b&&b.lat),lng=Number(b&&b.lng);
+        if(!isFinite(lat)||!isFinite(lng)||!box.resolved)return;
+        var pt=toM(lat,lng);
+        var d=Math.hypot(pt.x-box.x,pt.y-box.y);
+        if(d<bestD){bestD=d;best=b;}
+      });
+      var fresh=best&&(best.openToken||best.revealToken);
+      if(!fresh||fresh===token||bestD>200)
+        return r||{ok:false,prizeName:null,prizeValue:0,
+          message:"這個寶盒現在不能打開。",asChannel:true};
+      box.asOpenToken=fresh;
+      return attempt(fresh);
+    }).catch(function(){
+      if(r)return r;
+      throw new Error("as open failed");
+    });
+  });
+}
+function treasureAsRedeem(box,code){
+  return treasureAsJsonp({action:"redeem",
+    claimToken:box.claimToken||"",code:code},12000)
+    .then(function(r){
+      if(!r||typeof r.ok!=="boolean")
+        throw new Error("as redeem bad response");
+      return{ok:r.ok,boxName:r.boxName||null,
+        boxCode:r.boxCode||null,
+        message:r.message||(r.ok?null:"末三碼記錄失敗，請再按一次確認。"),
+        asChannel:true};
+    });
 }
 var treasureLoading=false;
 function loadTreasureBoxes(){
@@ -4135,19 +4316,22 @@ function queryNearbyTreasureBoxes(force){
           Array.isArray(p.treasureBoxes))||p.ok===false);
     })
   .then(function(data){
-    treasureNearbyLoading=false;
     var r=treasurePayload(data);
     var list=Array.isArray(r)?r:(r&&(r.boxes||r.treasureBoxes));
-    if(list)mergeTreasureBoxes(list.filter(function(b){
-      return !b.status||b.status==="active"||b.status==="opened";
-    }));
-    /* 後台頻率上限回 ok:false：退避 10 秒再查。舊寫法 2 秒後重查、
-       移動滿 100m 又立刻查，越查越被擋；退避後上限窗過了，
-       下一次查詢就拿得到附近寶盒。 */
-    if(r&&r.ok===false)treasureNearbyWaitUntil=Date.now()+10000;
-  }).catch(function(){
-    treasureNearbyLoading=false;
-    treasureNearbyWaitUntil=Date.now()+5000; // 連線失敗退避 5 秒
+    if(list){
+      mergeTreasureBoxes(list.filter(function(b){
+        return !b.status||b.status==="active"||b.status==="opened";
+      }));
+      treasureNearbyLoading=false;
+      return;
+    }
+    /* 後台回 ok:false（頻率上限等）：改走 Apps Script 公開備援查
+       附近寶盒；備援也失敗才退避（見 queryNearbyAsFallback）。 */
+    return queryNearbyAsFallback(ll);
+  },function(){
+    /* 後台通道失敗／逾時（公開版 HTML 跨站呼叫被擋 403 等）：
+       改走 Apps Script JSONP 備援，寶盒照樣浮現。 */
+    return queryNearbyAsFallback(ll);
   });
 }
 /* 與地標表試用版一致：開頁讀一次，之後每 60 秒自動重讀，
@@ -4160,7 +4344,12 @@ document.addEventListener("visibilitychange",function(){
 window.addEventListener("focus",loadTreasureBoxes);
 window.addEventListener("pageshow",loadTreasureBoxes);
 /* ---------- 公告牌（後台第 5 區區塊三・活動看板） ----------
-   公開資訊、不用保密：開頁讀一次 getActiveBillboards、之後每 60 秒
+   公開資訊、不用保密，讀取比照地標表雙通路：先讀後台
+   getActiveBillboards，失敗／逾時（公開版 HTML 放 GitHub 等外部
+   託管時跨站呼叫後台會被擋 403）改讀 Google 試算表
+   「橘貓逗尬車地標表」的「公告牌」分頁備份（A1 一格 JSON 字串，
+   gviz JSONP 跨網域讀，公開版也讀得到），兩邊都失敗才保留
+   現有清單（第一次就讀不到則沒有牌）。開頁讀一次、之後每 60 秒
    重讀（回到頁面也重讀），後台只回目前應顯示的（啟用中、一次性
    活動已到宣傳開始日、未過期；固定每週活動啟用後一直出現、不需
    提前 7 天宣傳，但仍有起訖日期、過了訖日不回）。後台可啟用
@@ -4191,38 +4380,106 @@ var BILLBOARD_RADIUS=300;
 var BILLBOARD_MAX_SHOW=3; /* 啟用不限支數，接近時最多顯示最近 3 支 */
 var BILLBOARD_CAT_COLORS={"公益":"#15803d","活動":"#e8762c","推廣":"#7c3aed","宣導":"#0e7490"};
 var billboardLoading=false;
-function loadBillboards(){
-  if(!window.fetch||location.protocol.indexOf("http")!==0)return;
-  if(billboardLoading)return;
-  billboardLoading=true;
-  treasureFetch("getActiveBillboards",{},6000,function(data){
+var billboardSourceKind=null; /* null=還沒抓到、"backend"=後台、"sheet"=試算表備份 */
+/* 兩通路共用：正規化清單後整份取代。訖日已過（台北日期）的不顯示，
+   試算表備份若同步稍慢、留著剛過期的牌也靠這條擋下；後台回傳
+   本來就只含目前應顯示的，這條對後台資料不影響。 */
+function applyBillboards(list,kind){
+  var todayMs=billboardTaipeiNow().dayMs;
+  billboards=(list||[]).filter(function(b){
+    var lat=Number(b&&b.lat),lng=Number(b&&b.lng);
+    if(!(b&&String(b.title||b.name||"").trim()&&
+      isFinite(lat)&&isFinite(lng)&&
+      lat>21.8&&lat<25.4&&lng>119.9&&lng<122.1))return false;
+    var endDay=billboardDateDayMs(String(b.endDate||"").trim());
+    return endDay===null||endDay>=todayMs;
+  }).map(function(b){
+    var lat=Number(b.lat),lng=Number(b.lng),m=toM(lat,lng);
+    return{id:b.id,
+      title:String(b.title||b.name||"").trim(),
+      category:String(b.category||"活動").trim(),
+      locationName:String(b.locationName||b.location||"").trim(),
+      displayTime:String(b.displayTime||b.timeText||"").trim(),
+      scheduleType:String(b.scheduleType||"").trim(),
+      weekday:(b.weekday===null||b.weekday===undefined||b.weekday==="")
+        ?null:Number(b.weekday),
+      timeText:String(b.timeText||"").trim(),
+      startDate:String(b.startDate||"").trim(),
+      endDate:String(b.endDate||"").trim(),
+      lat:lat,lng:lng,x:m.x,y:m.y};
+  });
+  billboardSourceKind=kind;
+  draw();
+}
+/* 第一通路：後台 getActiveBillboards。成功套用回 true；抓不到／
+   逾時／回傳異常回 false，交給第二通路，不清現有資料。 */
+function loadBillboardsFromBackend(){
+  if(!window.fetch||location.protocol.indexOf("http")!==0)
+    return Promise.resolve(false);
+  return treasureFetch("getActiveBillboards",{},6000,function(data){
     var p=treasurePayload(data);
     return Array.isArray(p)||!!(p&&Array.isArray(p.billboards));
   }).then(function(data){
-    billboardLoading=false;
     var p=treasurePayload(data);
     var list=Array.isArray(p)?p:((p&&p.billboards)||[]);
-    billboards=list.filter(function(b){
-      var lat=Number(b&&b.lat),lng=Number(b&&b.lng);
-      return b&&String(b.title||b.name||"").trim()&&
-        isFinite(lat)&&isFinite(lng)&&
-        lat>21.8&&lat<25.4&&lng>119.9&&lng<122.1;
-    }).map(function(b){
-      var lat=Number(b.lat),lng=Number(b.lng),m=toM(lat,lng);
-      return{id:b.id,
-        title:String(b.title||b.name||"").trim(),
-        category:String(b.category||"活動").trim(),
-        locationName:String(b.locationName||b.location||"").trim(),
-        displayTime:String(b.displayTime||b.timeText||"").trim(),
-        scheduleType:String(b.scheduleType||"").trim(),
-        weekday:(b.weekday===null||b.weekday===undefined||b.weekday==="")
-          ?null:Number(b.weekday),
-        timeText:String(b.timeText||"").trim(),
-        startDate:String(b.startDate||"").trim(),
-        endDate:String(b.endDate||"").trim(),
-        lat:lat,lng:lng,x:m.x,y:m.y};
-    });
-    draw();
+    applyBillboards(list,"backend");
+    return true;
+  }).catch(function(){return false;});
+}
+/* 第二通路：Google 試算表「橘貓逗尬車地標表」（LANDMARK_SHEET_ID，
+   地標段定義）新增的「公告牌」分頁，A1 是 JSON 字串
+   {"billboards":[...],"updatedAt":...}，跟後台同一份目前應顯示
+   清單。gviz JSONP 跨網域讀（responseHandler 回呼），公開版 HTML
+   後台被擋 403 時靠這條顯示；成功套用回 true，失敗回 false。 */
+var billboardSheetSeq=0;
+function loadBillboardsFromSheet(){
+  return new Promise(function(resolve){
+    var cb="__daokachu_bb_"+Date.now()+"_"+(++billboardSheetSeq);
+    var script=document.createElement("script");
+    var done=false;
+    var timer=setTimeout(function(){finish(false);},15000);
+    function finish(ok){
+      if(done)return;
+      done=true;
+      clearTimeout(timer);
+      try{delete window[cb];}catch(e){window[cb]=undefined;}
+      if(script.parentNode)script.parentNode.removeChild(script);
+      resolve(ok);
+    }
+    window[cb]=function(data){
+      try{
+        var rows=data&&data.table&&data.table.rows;
+        var cell=rows&&rows[0]&&rows[0].c&&rows[0].c[0];
+        var raw=cell&&cell.v;
+        if(typeof raw!=="string"||!raw.trim())return finish(false);
+        var parsed=JSON.parse(raw);
+        var list=Array.isArray(parsed)?parsed:
+          (parsed&&parsed.billboards);
+        if(!Array.isArray(list))return finish(false);
+        applyBillboards(list,"sheet");
+        finish(true);
+      }catch(e){finish(false);}
+    };
+    script.onerror=function(){finish(false);};
+    script.src="https://docs.google.com/spreadsheets/d/"+
+      LANDMARK_SHEET_ID+"/gviz/tq?tqx=out:json;responseHandler:"+cb+
+      "&sheet="+encodeURIComponent("公告牌")+"&_="+Date.now();
+    document.head.appendChild(script);
+  });
+}
+function loadBillboards(){
+  if(billboardLoading)return;
+  billboardLoading=true;
+  loadBillboardsFromBackend().then(function(ok){
+    if(ok)return true;
+    /* 後台這次失敗、但手上已有後台好資料：比照地標表保留不降級
+       （試算表備份可能舊一點，換過去會讓剛啟用的牌先消失又回來），
+       等下次重讀；還沒抓到後台資料（公開版後台被擋）才讀試算表，
+       下次重讀後台通了自動換回後台。兩邊都失敗保留現有／空。 */
+    if(billboardSourceKind==="backend")return true;
+    return loadBillboardsFromSheet();
+  }).then(function(){
+    billboardLoading=false;
   }).catch(function(){billboardLoading=false;});
 }
 setInterval(function(){if(!document.hidden)loadBillboards();},60000);
@@ -4971,12 +5228,26 @@ function drawTreasurePrize(){
     var p=treasurePayload(data);
     return !!p&&typeof p.ok==="boolean";
   }).then(function(data){
-    var wait=Math.max(0,900-(Date.now()-started));
-    return new Promise(function(resolve){setTimeout(function(){resolve(data);},wait);});
-  }).then(function(data){
     var r=treasurePayload(data);
+    /* 寶盒是 Apps Script 備援查到的（後台不認得合成格位）且後台
+       明確回不能開、又沒給已打開的獎品：改走備援開盒。後台已給
+       獎品（別人開過）就不走備援重複開。 */
+    if(r&&r.ok===false&&!r.prizeName&&box.asSourced)
+      return treasureAsOpen(box,carLl);
+    return r;
+  },function(){
+    /* 後台失敗／逾時（公開版被擋）：改走 Apps Script 備援開盒 */
+    return treasureAsOpen(box,carLl);
+  }).then(function(r){
+    var wait=Math.max(0,900-(Date.now()-started));
+    return new Promise(function(resolve){setTimeout(function(){resolve(r);},wait);});
+  }).then(function(r){
     if(!r||typeof r.ok!=="boolean")throw new Error("treasure open bad response");
     if(r.claimToken)box.claimToken=r.claimToken; // 中獎憑證，記錄末三碼時帶回
+    if(r.asChannel){ // 備援開盒：記下真格位與憑證來源，末三碼備援才對得上
+      if(r.slot!==null&&r.slot!==undefined)box.slot=r.slot;
+      if(r.claimToken)box.asClaim=true;
+    }
     /* 開盒才給隨機碼：boxCode 是三碼本身、boxName 是含碼名稱，
        中獎後得獎畫面大字顯示，兌換時與手機末三碼一起比對 */
     if(r.boxCode||r.randomCode)box.randomCode=r.boxCode||r.randomCode;
@@ -5051,6 +5322,15 @@ function submitTreasureRedeem(){
     })
   .then(function(data){
     var r=treasurePayload(data);
+    /* 中獎憑證是 Apps Script 備援發的，後台不認得回 ok:false：
+       改走備援記錄末三碼（後台發的憑證被擋就照後台訊息，不亂送）。 */
+    if(r&&r.ok===false&&box.asClaim)return treasureAsRedeem(box,code);
+    return r;
+  },function(){
+    /* 後台失敗／逾時（公開版被擋）：改走 Apps Script 備援記錄 */
+    return treasureAsRedeem(box,code);
+  })
+  .then(function(r){
     if(!r||typeof r.ok!=="boolean")throw new Error("treasure redeem bad response");
     treasureRedeemSending=false;
     /* 回應也帶隨機碼與含碼名稱：產生得獎圖前先更新，圖上才有碼 */
@@ -5570,7 +5850,7 @@ document.addEventListener("keyup",function(e){
 /* init: 預設趣霧峰，起訖點隨機抽兩個霧峰景點，一按就能試玩 */
 loadPlayCount(); // 開頁只讀全站累積次數（?action=get），不 +1
 loadTreasureBoxes(); // 共用後台第 5 區：啟動中的藏寶盒藏好，開車靠近才出現
-loadBillboards(); // 後台第 5 區區塊三公告牌：開頁讀一次，之後每 60 秒重讀
+loadBillboards(); // 公告牌雙通路：後台優先、失敗轉試算表「公告牌」分頁備份、都失敗保留現有；開頁抓、之後每 60 秒重讀
 renderLandmarkSource(); // 頁尾先顯示內建清單，抓到地標表再換來源小字
 loadLandmarks(); // 地標表雙通路：後台優先、失敗轉試算表備份、都失敗用內建；開頁抓、之後每 60 秒重讀
 resize();

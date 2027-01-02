@@ -34,12 +34,58 @@
   .pill small{display:block;font-size:10px;font-weight:600;color:#f2c894;letter-spacing:.08em}
   #hudTime{font-size:22px}
   #hudTime.low{color:#ffb3a0}
-  #homeBtn{
-    margin-left:auto;pointer-events:auto;text-decoration:none;
-    background:rgba(255,247,234,.94);color:#6b3a17;border:2px solid #6b3a17;
-    border-radius:999px;padding:8px 13px;font-size:13px;font-weight:800;
-    display:inline-flex;align-items:center;min-height:36px;
+  /* 首頁右上角：趣霧峰（上）／推廣規約（下）兩列，按下跳規約彈窗 */
+  #rulesBtn{
+    margin-left:auto;pointer-events:auto;cursor:pointer;font-family:inherit;
+    background:rgba(255,247,234,.96);color:#6b3a17;border:2px solid #6b3a17;
+    border-radius:16px;padding:6px 14px 7px;text-align:center;
+    display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+    min-height:52px;line-height:1.25;box-shadow:0 2px 8px rgba(0,0,0,.28);
   }
+  #rulesBtn .rTop{font-size:16px;font-weight:900;color:#3f7a2e;letter-spacing:.06em}
+  #rulesBtn .rBot{font-size:12.5px;font-weight:900;color:#b45309;letter-spacing:.22em;text-indent:.22em}
+  #rulesBtn:active{transform:translateY(1px)}
+  /* 趣霧峰推廣規約彈窗：配合遊戲奶油／橘貓橘／秧苗綠，手機好讀、可捲、可關 */
+  #rulesOverlay{
+    position:absolute;inset:0;z-index:45;display:none;
+    align-items:center;justify-content:center;
+    background:rgba(43,26,16,.66);padding:16px;
+    padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  #rulesOverlay.show{display:flex}
+  #rulesPanel{
+    width:min(94vw,460px);max-height:100%;overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;text-align:left;color:#4a2410;
+    background:linear-gradient(180deg,#fffaf0,#ffefd6);
+    border:3px solid #6b3a17;border-radius:22px;padding:16px 18px 14px;
+    box-shadow:0 14px 44px rgba(0,0,0,.45);
+  }
+  #rulesPanel .rulesTag{
+    display:inline-block;font-size:12.5px;font-weight:900;letter-spacing:.16em;
+    color:#fff7ea;background:#3f7a2e;border-radius:999px;padding:4px 12px;
+  }
+  #rulesPanel h2{font-size:clamp(23px,6vw,28px);font-weight:900;line-height:1.3;margin:7px 0 6px}
+  #rulesPanel h2 .cat{color:#e8762c}
+  #rulesIntro{font-size:15px;font-weight:700;line-height:1.6;color:#6b4a1f;margin:0 0 6px}
+  .rulesList{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .rulesList li{
+    display:flex;gap:11px;align-items:flex-start;background:#fff;
+    border:2px solid #e3c79c;border-radius:16px;padding:9px 12px;
+    font-size:15px;line-height:1.55;color:#4a2410;
+  }
+  .rulesList .no{
+    flex:none;width:28px;height:28px;border-radius:50%;margin-top:1px;
+    background:#e8762c;color:#fff;font-size:15px;font-weight:900;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .rulesList b{color:#b45309}
+  #rulesCloseBtn{
+    display:block;width:100%;min-height:50px;margin-top:11px;cursor:pointer;
+    background:linear-gradient(180deg,#f08a3c,#e8762c);color:#fff;
+    border:0;border-radius:999px;font-family:inherit;font-size:18px;font-weight:900;
+    box-shadow:0 4px 0 #b45309;letter-spacing:.06em;
+  }
+  #rulesCloseBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #b45309}
   #endBtn{
     position:absolute;right:12px;z-index:9;display:none;
     bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -440,13 +486,29 @@
     <div class="pill" id="hudTimePill"><small>用時</small><span id="hudTime">--</span></div>
     <div class="pill"><small id="hudBeanLabel">結穗秧苗・香菇</small><span id="hudBeans">0</span> <span id="hudBeanUnit">個</span></div>
     <div class="pill"><small>距離下一站</small><span id="hudDist">--</span></div>
-    <a id="homeBtn" href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
+    <button id="rulesBtn" type="button" aria-haspopup="dialog" aria-controls="rulesOverlay" aria-label="趣霧峰推廣規約"><span class="rTop">趣霧峰</span><span class="rBot">推廣規約</span></button>
   </div>
 
   <div id="destArrow"><span id="arrowIcon">⬆</span><span id="arrowText">終點</span></div>
   <button id="endBtn" type="button">提前結束</button>
   <div id="toast" role="status"></div>
   <div id="goldAd" role="status" aria-live="polite"><small>✦ 壓到金豆 · 逗珈手咖啡</small><b id="goldAdName"></b><span>接單鮮烘，新鮮喝得到 · daokachu.com</span></div>
+
+  <div id="rulesOverlay" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div id="rulesPanel">
+      <span class="rulesTag">🌱 趣霧峰 · 在地推廣</span>
+      <h2 id="rulesTitle"><span class="cat">趣霧峰</span>推廣規約</h2>
+      <p id="rulesIntro">「趣霧峰」遊戲兼霧峰在地推廣網站，由逗珈手咖啡贊助並執行，純屬義務推廣，全程不收取任何費用或報酬。</p>
+      <ol class="rulesList">
+        <li><span class="no">1</span><span><b>推廣原則：</b>凡霧峰在地商家與單位之活動，只要無關政治、政黨、候選人及爭議性內容，且有益於民眾與地方發展，本站一律支持，免費協助上網推廣。</span></li>
+        <li><span class="no">2</span><span><b>圖文授權：</b>提報之圖文資料須由提報單位確保擁有合法版權，並同意授權本站於網站及相關社群推廣使用；若涉及侵權，由提報單位自行負責。</span></li>
+        <li><span class="no">3</span><span><b>責任歸屬：</b>本站僅協助資訊曝光，不涉入活動之主辦、收費與現場執行。活動相關疑問、改期或取消，請逕洽各主辦單位。</span></li>
+        <li><span class="no">4</span><span><b>審核彈性：</b>為維護網站品質與整體規劃，本站保留活動內容之最終審核、排版編輯與上下架權利。</span></li>
+        <li><span class="no">5</span><span><b>提報方式：</b>歡迎於活動開始前透過本站聯絡管道（LINE / Email）提供活動資訊與圖片，讓我們一起讓更多人看見霧峰！</span></li>
+      </ol>
+      <button id="rulesCloseBtn" type="button">知道了，關閉規約</button>
+    </div>
+  </div>
 
   <div id="treasureOverlay" role="dialog" aria-modal="true" aria-labelledby="treasureTitle">
     <div id="treasurePanel">
@@ -534,7 +596,7 @@
 
     <div class="footRow">
       <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021932</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span></div>
+      <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021945</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span></div>
     </div>
   </section>
 
@@ -574,7 +636,7 @@
       <button class="bigBtn" id="changeBtn" type="button">回首頁，換新起訖點</button>
       <div class="footRow">
         <a href="https://daokachu.com/" target="_blank" rel="noopener">回逗珈手官網</a>
-        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021932</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
+        <div class="ver">逗珈手咖啡 · daokachu.com<br>版次 <span class="versionText">202701021945</span><br>快速下單 JSON 版次 <span class="jsonVersionText">待確認</span><br><span class="landmarkSourceText">地標表：內建清單 2616 筆</span><br><span class="playCountText">全站累積遊戲次數：待確認</span></div>
       </div>
     </div>
   </div>
@@ -583,7 +645,7 @@
 <script>
 (function(){
 "use strict";
-var VERSION="202701021932";
+var VERSION="202701021945";
 /* 頁尾版次一律由 VERSION 帶入，避免改版時頁尾寫死舊版次：
    程式已更新、頁尾還顯示舊版的實例。 */
 (function(){
@@ -689,6 +751,27 @@ var menuNames=null;
 
 var $=function(id){return document.getElementById(id);};
 var hudTime=$("hudTime"),hudBeans=$("hudBeans"),hudDist=$("hudDist");
+
+/* 趣霧峰推廣規約：右上角兩列按鈕開彈窗，關閉鈕／點彈窗外／Esc 都可關 */
+(function(){
+  var btn=$("rulesBtn"),ov=$("rulesOverlay"),closeBtn=$("rulesCloseBtn");
+  if(!btn||!ov||!closeBtn)return;
+  function openRules(){
+    ov.classList.add("show");
+    var panel=$("rulesPanel");if(panel)panel.scrollTop=0;
+    try{closeBtn.focus({preventScroll:true});}catch(e){closeBtn.focus();}
+  }
+  function closeRules(){
+    ov.classList.remove("show");
+    try{btn.focus({preventScroll:true});}catch(e){btn.focus();}
+  }
+  btn.addEventListener("click",openRules);
+  closeBtn.addEventListener("click",closeRules);
+  ov.addEventListener("click",function(e){if(e.target===ov)closeRules();});
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape"&&ov.classList.contains("show"))closeRules();
+  });
+})();
 
 function resize(){
   var r=canvas.parentNode.getBoundingClientRect();
@@ -4318,15 +4401,22 @@ function queryNearbyTreasureBoxes(force){
   .then(function(data){
     var r=treasurePayload(data);
     var list=Array.isArray(r)?r:(r&&(r.boxes||r.treasureBoxes));
-    if(list){
-      mergeTreasureBoxes(list.filter(function(b){
-        return !b.status||b.status==="active"||b.status==="opened";
-      }));
+    var usable=list?list.filter(function(b){
+      return !b.status||b.status==="active"||b.status==="opened";
+    }):null;
+    if(usable&&usable.length){
+      mergeTreasureBoxes(usable);
       treasureNearbyLoading=false;
       return;
     }
-    /* 後台回 ok:false（頻率上限等）：改走 Apps Script 公開備援查
-       附近寶盒；備援也失敗才退避（見 queryNearbyAsFallback）。 */
+    /* 後台回 ok:false（頻率上限等），或回成功但空清單（公開版
+       HTML 放 GitHub 等外部託管時，非主人身分後台回 200 空清單，
+       亞大美術館寶盒實例：空清單誤判成功就永遠不走備援、寶盒
+       浮現不了，同公告牌 bug）：空清單視同失敗，改走 Apps
+       Script 公開備援查附近寶盒。查詢點往前預查 260 公尺、後台
+       半徑 450，空清單也可能是真的附近沒盒，走備援（300 公尺）
+       多查一次無妨；備援只併入不移除，已有非空好資料不降級。
+       備援也失敗才退避（見 queryNearbyAsFallback）。 */
     return queryNearbyAsFallback(ll);
   },function(){
     /* 後台通道失敗／逾時（公開版 HTML 跨站呼叫被擋 403 等）：
